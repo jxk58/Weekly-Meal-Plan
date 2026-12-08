@@ -29,56 +29,58 @@ const optionalText = (max: number, label: string) =>
     .max(max, `${label} must be ${max} characters or fewer.`)
     .transform((value) => (value === '' ? null : value))
 
+// Any year a person would type on purpose; also keeps years like 0000 away from Postgres.
+const MIN_DATE = '1900-01-01'
+const MAX_DATE = '2999-12-31'
+
 const calendarDate = (message: string) =>
   z
     .string()
     .trim()
-    .refine((value) => parseIsoDate(value) !== null, message)
+    .refine(
+      (value) => parseIsoDate(value) !== null && value >= MIN_DATE && value <= MAX_DATE,
+      message,
+    )
 
 /** Fields of the add and edit forms, validated the same way the database constrains them. */
-export const inventoryItemSchema = z
-  .object({
-    name: z
+export const inventoryItemSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Enter a name.')
+    .max(NAME_MAX_LENGTH, `Name must be ${NAME_MAX_LENGTH} characters or fewer.`),
+  quantity: z
+    .string()
+    .trim()
+    .min(1, {error: 'Enter a quantity.', abort: true})
+    .refine((value) => !value.startsWith('-'), {
+      error: "Quantity can't be negative.",
+      abort: true,
+    })
+    .refine((value) => NUMBER_PATTERN.test(value), {
+      error: 'Enter a number like 2 or 1.5.',
+      abort: true,
+    })
+    .refine(
+      (value) => decimals(value) <= MAX_DECIMALS,
+      `Use at most ${MAX_DECIMALS} decimal places.`,
+    )
+    .refine(
+      (value) => wholeDigits(value) <= MAX_WHOLE_DIGITS,
+      'Quantity must be less than 10,000,000.',
+    ),
+  unit: optionalText(UNIT_MAX_LENGTH, 'Unit'),
+  location: z.enum(STORAGE_LOCATIONS, 'Choose a storage location.'),
+  dateAdded: calendarDate('Enter the date the item was added.'),
+  expirationDate: z.union([
+    z
       .string()
       .trim()
-      .min(1, 'Enter a name.')
-      .max(NAME_MAX_LENGTH, `Name must be ${NAME_MAX_LENGTH} characters or fewer.`),
-    quantity: z
-      .string()
-      .trim()
-      .min(1, {error: 'Enter a quantity.', abort: true})
-      .refine((value) => !value.startsWith('-'), {
-        error: "Quantity can't be negative.",
-        abort: true,
-      })
-      .refine((value) => NUMBER_PATTERN.test(value), {
-        error: 'Enter a number like 2 or 1.5.',
-        abort: true,
-      })
-      .refine(
-        (value) => decimals(value) <= MAX_DECIMALS,
-        `Use at most ${MAX_DECIMALS} decimal places.`,
-      )
-      .refine(
-        (value) => wholeDigits(value) <= MAX_WHOLE_DIGITS,
-        'Quantity must be less than 10,000,000.',
-      ),
-    unit: optionalText(UNIT_MAX_LENGTH, 'Unit'),
-    location: z.enum(STORAGE_LOCATIONS, 'Choose a storage location.'),
-    dateAdded: calendarDate('Enter the date the item was added.'),
-    expirationDate: z.union([
-      z
-        .string()
-        .trim()
-        .length(0)
-        .transform(() => null),
-      calendarDate('Enter a valid expiration date or leave it blank.'),
-    ]),
-  })
-  .refine(({dateAdded, expirationDate}) => expirationDate === null || expirationDate >= dateAdded, {
-    error: "Expiration date can't be before the date added.",
-    path: ['expirationDate'],
-  })
+      .length(0)
+      .transform(() => null),
+    calendarDate('Enter a valid expiration date or leave it blank.'),
+  ]),
+})
 
 export type InventoryItemInput = z.infer<typeof inventoryItemSchema>
 export type InventoryField = keyof InventoryItemInput

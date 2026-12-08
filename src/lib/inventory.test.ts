@@ -234,13 +234,13 @@ describe('parseInventoryForm quantity limits', () => {
 })
 
 describe('parseInventoryForm dates', () => {
-  it('rejects an expiration date before the date added', () => {
-    expect(errorsFor({dateAdded: '2026-12-08', expirationDate: '2025-12-10'})).toEqual({
-      expirationDate: ["Expiration date can't be before the date added."],
-    })
+  it('accepts stock that had already expired when it was added', () => {
+    expect(parseInventoryForm(validForm({expirationDate: '2026-12-01'})).success).toBe(true)
   })
 
-  it('allows an item that expires the day it was added', () => {
-    expect(parseInventoryForm(validForm({expirationDate: TODAY})).success).toBe(true)
+  it('rejects years outside 1900 to 2999 with a field error', () => {
+    const errors = errorsFor({dateAdded: '0000-01-01', expirationDate: '3000-01-01'})
+    expect(errors.dateAdded).toHaveLength(1)
+    expect(errors.expirationDate).toHaveLength(1)
   })
 })
