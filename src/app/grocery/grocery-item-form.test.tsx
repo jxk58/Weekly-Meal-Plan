@@ -43,7 +43,9 @@ describe('GroceryItemForm', () => {
 
   it('asks for a store first when there are none', () => {
     render(<GroceryItemForm stores={[]} />)
-    expect(screen.getByText('Add a store below before adding grocery items.')).toBeDefined()
+    expect(
+      screen.getByText('There are no active stores. Add or reactivate one under Stores first.'),
+    ).toBeDefined()
     expect(screen.queryByRole('button', {name: 'Add'})).toBeNull()
   })
 })

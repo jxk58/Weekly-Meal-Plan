@@ -3,6 +3,16 @@ import Link from 'next/link'
 import {connection} from 'next/server'
 import {Suspense} from 'react'
 
+import {
+  clearPurchasedAction,
+  deleteGroceryItemAction,
+  setPurchasedAction,
+  setStoreActiveAction,
+} from '@/app/grocery/actions'
+import {GroceryItemForm} from '@/app/grocery/grocery-item-form'
+import {StoreForm} from '@/app/grocery/store-form'
+import {SECONDARY_BUTTON_CLASS} from '@/app/grocery/form-parts'
+import {PurchasedToggle} from '@/app/grocery/purchased-toggle'
 import {Card, Empty} from '@/components/card'
 import {formatAmount, hasPurchasedItems} from '@/lib/grocery'
 import type {GroceryItem, Store} from '@/server/db/schema'
@@ -12,17 +22,6 @@ import {
   listStores,
   type StoreGroup,
 } from '@/server/services/grocery'
-
-import {
-  clearPurchasedAction,
-  deleteGroceryItemAction,
-  setPurchasedAction,
-  setStoreActiveAction,
-} from './actions'
-import {SECONDARY_BUTTON_CLASS} from './form-parts'
-import {GroceryItemForm} from './grocery-item-form'
-import {PurchasedToggle} from './purchased-toggle'
-import {StoreForm} from './store-form'
 
 export const metadata: Metadata = {title: 'Grocery'}
 

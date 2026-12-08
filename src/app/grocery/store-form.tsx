@@ -2,10 +2,9 @@
 
 import {useActionState} from 'react'
 
+import {addStoreAction} from '@/app/grocery/actions'
+import {Field, INPUT_CLASS, invalidProps, PRIMARY_BUTTON_CLASS} from '@/app/grocery/form-parts'
 import {STORE_NAME_MAX, type StoreFormState} from '@/lib/grocery'
-
-import {addStoreAction} from './actions'
-import {Field, INPUT_CLASS, invalidProps, PRIMARY_BUTTON_CLASS} from './form-parts'
 
 const INITIAL_STATE: StoreFormState = {status: 'idle'}
 

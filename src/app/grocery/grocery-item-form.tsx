@@ -3,14 +3,7 @@
 import Link from 'next/link'
 import {useActionState} from 'react'
 
-import {
-  GROCERY_NAME_MAX,
-  GROCERY_NOTES_MAX,
-  GROCERY_UNIT_MAX,
-  type GroceryFormState,
-} from '@/lib/grocery'
-
-import {addGroceryItemAction, updateGroceryItemAction} from './actions'
+import {addGroceryItemAction, updateGroceryItemAction} from '@/app/grocery/actions'
 import {
   Field,
   FormError,
@@ -18,7 +11,13 @@ import {
   invalidProps,
   PRIMARY_BUTTON_CLASS,
   SECONDARY_BUTTON_CLASS,
-} from './form-parts'
+} from '@/app/grocery/form-parts'
+import {
+  GROCERY_NAME_MAX,
+  GROCERY_NOTES_MAX,
+  GROCERY_UNIT_MAX,
+  type GroceryFormState,
+} from '@/lib/grocery'
 
 type StoreOption = {id: string; name: string; active: boolean}
 
@@ -51,11 +50,18 @@ export const GroceryItemForm: React.FC<GroceryItemFormProps> = ({stores, item}) 
   )
   const errors = state.errors ?? {}
   const values = {...item, ...state.values}
+  // A store kept from the last submit may have been deactivated since; don't let the browser
+  // quietly fall back to the first option instead.
+  const storeId = stores.some((store) => store.id === values.storeId) ? values.storeId : ''
   const prefix = item ? 'edit' : 'add'
   const id = (field: string) => `${prefix}-${field}`
 
   if (stores.length === 0) {
-    return <p className="text-muted">Add a store below before adding grocery items.</p>
+    return (
+      <p className="text-muted">
+        There are no active stores. Add or reactivate one under Stores first.
+      </p>
+    )
   }
 
   return (
@@ -97,11 +103,11 @@ export const GroceryItemForm: React.FC<GroceryItemFormProps> = ({stores, item}) 
         {/* React applies a select's defaultValue only on mount, and resets the form after each
             submit, so remount it when the action hands back a different store. */}
         <select
-          key={values.storeId ?? ''}
+          key={storeId}
           id={id('storeId')}
           name="storeId"
           required
-          defaultValue={values.storeId ?? ''}
+          defaultValue={storeId}
           className={INPUT_CLASS}
           {...invalidProps(id('storeId'), errors.storeId)}
         >
