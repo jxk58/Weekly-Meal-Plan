@@ -1,14 +1,23 @@
-import type { ReactNode } from "react";
+import type {ReactNode} from 'react'
 
-export function Card({ title, children }: { title?: ReactNode; children: ReactNode }) {
+type CardProps = {
+  title?: ReactNode
+  children: ReactNode
+}
+
+export const Card: React.FC<CardProps> = ({title, children}) => {
   return (
     <section className="rounded-xl border border-border bg-surface px-4 py-3">
       {title ? <h2 className="mb-2 text-lg font-semibold">{title}</h2> : null}
       {children}
     </section>
-  );
+  )
 }
 
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="my-1 text-muted">{children}</p>;
+type EmptyProps = {
+  children: ReactNode
+}
+
+export const Empty: React.FC<EmptyProps> = ({children}) => {
+  return <p className="my-1 text-muted">{children}</p>
 }

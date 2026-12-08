@@ -1,16 +1,16 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import type {Metadata} from 'next'
+import Link from 'next/link'
+import {redirect} from 'next/navigation'
+import {Suspense} from 'react'
 
-import { Card, Empty } from "@/components/card";
-import { addDays, formatDate, parseIsoDate, weekDates } from "@/lib/dates";
-import { labelFor, MEAL_TYPES } from "@/lib/domain";
-import { getToday } from "@/server/time";
+import {Card, Empty} from '@/components/card'
+import {addDays, formatDate, parseIsoDate, weekDates} from '@/lib/dates'
+import {labelFor, MEAL_TYPES} from '@/lib/domain'
+import {getToday} from '@/server/time'
 
-export const metadata: Metadata = { title: "Meals" };
+export const metadata: Metadata = {title: 'Meals'}
 
-export default function MealsPage({ searchParams }: PageProps<"/meals">) {
+const MealsPage: React.FC<PageProps<'/meals'>> = ({searchParams}) => {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-bold">Meal plan</h1>
@@ -18,30 +18,34 @@ export default function MealsPage({ searchParams }: PageProps<"/meals">) {
         <WeekView searchParams={searchParams} />
       </Suspense>
     </div>
-  );
+  )
 }
 
-async function WeekView({ searchParams }: { searchParams: PageProps<"/meals">["searchParams"] }) {
-  const { week } = await searchParams;
+type WeekViewProps = {
+  searchParams: PageProps<'/meals'>['searchParams']
+}
 
-  let anchor: string;
+const WeekView: React.FC<WeekViewProps> = async ({searchParams}) => {
+  const {week} = await searchParams
+
+  let anchor: string
   if (week === undefined) {
-    anchor = await getToday();
+    anchor = await getToday()
   } else {
-    const parsed = typeof week === "string" ? parseIsoDate(week) : null;
-    if (!parsed) redirect("/meals");
-    anchor = parsed;
+    const parsed = typeof week === 'string' ? parseIsoDate(week) : null
+    if (!parsed) redirect('/meals')
+    anchor = parsed
   }
 
-  const days = weekDates(anchor);
-  const prevWeek = addDays(days[0], -7);
-  const nextWeek = addDays(days[0], 7);
+  const days = weekDates(anchor)
+  const prevWeek = addDays(days[0], -7)
+  const nextWeek = addDays(days[0], 7)
 
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-xl font-semibold">
-          Week of {formatDate(days[0], { month: "short", day: "numeric", year: "numeric" })}
+          Week of {formatDate(days[0], {month: 'short', day: 'numeric', year: 'numeric'})}
         </h2>
         <nav aria-label="Week" className="flex gap-3">
           <Link href={`/meals?week=${prevWeek}`}>← Prev</Link>
@@ -56,9 +60,9 @@ async function WeekView({ searchParams }: { searchParams: PageProps<"/meals">["s
             key={day}
             title={
               <>
-                {formatDate(day, { weekday: "short" })}{" "}
+                {formatDate(day, {weekday: 'short'})}{' '}
                 <span className="font-normal text-muted">
-                  {formatDate(day, { month: "2-digit", day: "2-digit" })}
+                  {formatDate(day, {month: '2-digit', day: '2-digit'})}
                 </span>
               </>
             }
@@ -75,5 +79,7 @@ async function WeekView({ searchParams }: { searchParams: PageProps<"/meals">["s
         ))}
       </div>
     </>
-  );
+  )
 }
+
+export default MealsPage

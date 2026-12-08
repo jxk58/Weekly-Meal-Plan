@@ -1,8 +1,8 @@
-import "server-only";
+import 'server-only'
 
-import { z } from "zod";
+import {z} from 'zod'
 
-import { isValidTimezone } from "@/lib/time";
+import {isValidTimezone} from '@/lib/time'
 
 /** The only place environment variables are read. Validated once, on first use. */
 const envSchema = z.object({
@@ -11,15 +11,15 @@ const envSchema = z.object({
   // Fallback IANA zone for "today" when the browser's `tz` cookie is missing or invalid (D-006).
   APP_TIME_ZONE: z
     .string()
-    .default("UTC")
-    .refine(isValidTimezone, "APP_TIME_ZONE must be a valid IANA time zone"),
-});
+    .default('UTC')
+    .refine(isValidTimezone, 'APP_TIME_ZONE must be a valid IANA time zone'),
+})
 
-export type Env = z.infer<typeof envSchema>;
+export type Env = z.infer<typeof envSchema>
 
-let cached: Env | undefined;
+let cached: Env | undefined
 
-export function getEnv(): Env {
-  cached ??= envSchema.parse(process.env);
-  return cached;
+export const getEnv = (): Env => {
+  cached ??= envSchema.parse(process.env)
+  return cached
 }

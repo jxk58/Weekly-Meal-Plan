@@ -160,3 +160,15 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 **Decision:** Every table is declared with `.enableRLS()`, so its migration runs `ENABLE ROW LEVEL SECURITY`, and no policies are added. The app connects as the `postgres` role, which owns the tables and isn't restricted by RLS, so it keeps full access. The Data API roles (`anon`, `authenticated`) get no rows.
 
 **Consequences:** New tables must call `.enableRLS()` too. If the app ever uses the Supabase client or Supabase Auth, it will need explicit policies.
+
+### D-012: House code style: no semicolons, single quotes, no brace spacing, arrow functions, `React.FC`
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** New (the PRD doesn't cover code style); builds on D-002
+
+**Context:** D-002 adopted Prettier and ESLint with their defaults. The owner prefers TypeScript without semicolons, with single quotes, without spaces inside braces, with arrow functions rather than the `function` keyword, and with components typed as `React.FC<Props>`. Left as a preference, this drifts; enforced by tooling, it can't.
+
+**Decision:** Set Prettier `semi: false`, `singleQuote: true` and `bracketSpacing: false` in `.prettierrc.json`. Single quotes apply to all strings, not only imports, because Prettier has no import-only option; JSX attributes keep double quotes (Prettier's `jsxSingleQuote` default). In `eslint.config.mjs`, turn on `func-style: ['error', 'expression']`, `prefer-arrow-callback`, and a `no-restricted-syntax` rule that rejects `function` expressions except object and class methods, getters, setters, generators and functions with an explicit `this` parameter (arrows can't bind `this`). React components are typed `const Name: React.FC<Props> = ({...}) => ...`, with a named `Props` type for their own props (`type CardProps = {...}`), Next's generated `PageProps<'/route'>` and `LayoutProps<'/route'>` for pages and layouts, and plain `React.FC` when there are no props. `React` is the global type namespace from `@types/react`, so no import is needed. A second `no-restricted-syntax` selector, for `.tsx` files only, rejects a PascalCase arrow function without a type annotation. Next.js default exports (pages, layouts) become `const Name = (...) => {...}` followed by `export default Name`. Reformat the whole codebase in the same change.
+
+**Consequences:** `npm run check` and CI fail on code that breaks the style; `npm run format` and `eslint --fix` repair most of it. The reformat touches nearly every file, so branches opened before it will conflict; rebase them onto it and run `npm run format` rather than resolving whitespace by hand. Arrow `const`s aren't hoisted, so a helper must be defined before it is called at module load time (calls inside other functions are fine). Generator functions keep the `function*` form because there is no arrow generator. IDs D-007 to D-011 are reserved for the core schema branch, which was in flight when this entry was written.
