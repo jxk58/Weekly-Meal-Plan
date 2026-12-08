@@ -1,7 +1,6 @@
 import type {Metadata} from 'next'
 import {notFound} from 'next/navigation'
 import {Suspense} from 'react'
-import {z} from 'zod'
 
 import {Empty} from '@/components/card'
 import {toInventoryFormValues} from '@/lib/inventory'
@@ -16,7 +15,7 @@ type EditItemFormProps = {params: PageProps<'/inventory/[id]/edit'>['params']}
 
 const EditItemForm: React.FC<EditItemFormProps> = async ({params}) => {
   const {id} = await params
-  const item = z.uuid().safeParse(id).success ? await getInventoryItem(id) : null
+  const item = await getInventoryItem(id)
   if (!item) notFound()
 
   return (

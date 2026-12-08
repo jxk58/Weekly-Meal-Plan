@@ -1,6 +1,7 @@
 import 'server-only'
 
 import {asc, eq, sql} from 'drizzle-orm'
+import {z} from 'zod'
 
 import type {InventoryItemInput, InventoryView} from '@/lib/inventory'
 import {getDb} from '@/server/db/client'
@@ -25,7 +26,12 @@ export const listInventoryItems = async ({
     .orderBy(...order, asc(t.createdAt), asc(t.id))
 }
 
+/** Ids come from URLs and forms. Anything that isn't a UUID can't match a row. */
+const isItemId = (id: string): boolean => z.uuid().safeParse(id).success
+
+/** One item, or null if it doesn't exist (including ids that aren't UUIDs). */
 export const getInventoryItem = async (id: string): Promise<InventoryItem | null> => {
+  if (!isItemId(id)) return null
   const [item] = await getDb().select().from(inventoryItems).where(eq(inventoryItems.id, id))
   return item ?? null
 }
@@ -41,6 +47,7 @@ export const updateInventoryItem = async (
   id: string,
   input: InventoryItemInput,
 ): Promise<InventoryItem | null> => {
+  if (!isItemId(id)) return null
   const [item] = await getDb()
     .update(inventoryItems)
     .set(input)
@@ -51,6 +58,7 @@ export const updateInventoryItem = async (
 
 /** Remove an item that was used up, thrown out or no longer tracked. False if already gone. */
 export const deleteInventoryItem = async (id: string): Promise<boolean> => {
+  if (!isItemId(id)) return false
   const deleted = await getDb()
     .delete(inventoryItems)
     .where(eq(inventoryItems.id, id))

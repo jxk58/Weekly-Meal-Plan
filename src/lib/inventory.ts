@@ -7,14 +7,20 @@ import {z} from 'zod'
 import {addDays, daysBetween, formatDate, type IsoDate, parseIsoDate} from '@/lib/dates'
 import {STORAGE_LOCATIONS, type StorageLocation} from '@/lib/domain'
 
-/** Items expiring within this many days of today count as "expiring soon" (D-013). */
+/** Items expiring within this many days of today count as "expiring soon" (D-015). */
 export const EXPIRING_SOON_DAYS = 3
 
 export const NAME_MAX_LENGTH = 200
 export const UNIT_MAX_LENGTH = 50
 
+const NUMBER_PATTERN = /^(\d+(\.\d*)?|\.\d+)$/
+
 // numeric(10, 3): up to 7 digits before the point and 3 after (D-010).
-const QUANTITY_PATTERN = /^(\d{1,7}(\.\d{0,3})?|\.\d{1,3})$/
+const MAX_DECIMALS = 3
+const MAX_WHOLE_DIGITS = 7
+
+const decimals = (value: string): number => value.split('.')[1]?.length ?? 0
+const wholeDigits = (value: string): number => value.split('.')[0]!.replace(/^0+/, '').length
 
 const optionalText = (max: number, label: string) =>
   z
@@ -30,39 +36,62 @@ const calendarDate = (message: string) =>
     .refine((value) => parseIsoDate(value) !== null, message)
 
 /** Fields of the add and edit forms, validated the same way the database constrains them. */
-export const inventoryItemSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, 'Enter a name.')
-    .max(NAME_MAX_LENGTH, `Name must be ${NAME_MAX_LENGTH} characters or fewer.`),
-  quantity: z
-    .string()
-    .trim()
-    .min(1, {error: 'Enter a quantity.', abort: true})
-    .refine((value) => !value.startsWith('-'), {error: "Quantity can't be negative.", abort: true})
-    .refine(
-      (value) => QUANTITY_PATTERN.test(value),
-      'Enter a number like 2 or 1.5, with at most 3 decimal places.',
-    ),
-  unit: optionalText(UNIT_MAX_LENGTH, 'Unit'),
-  location: z.enum(STORAGE_LOCATIONS, 'Choose a storage location.'),
-  dateAdded: calendarDate('Enter the date the item was added.'),
-  expirationDate: z.union([
-    z
+export const inventoryItemSchema = z
+  .object({
+    name: z
       .string()
       .trim()
-      .length(0)
-      .transform(() => null),
-    calendarDate('Enter a valid expiration date or leave it blank.'),
-  ]),
-})
+      .min(1, 'Enter a name.')
+      .max(NAME_MAX_LENGTH, `Name must be ${NAME_MAX_LENGTH} characters or fewer.`),
+    quantity: z
+      .string()
+      .trim()
+      .min(1, {error: 'Enter a quantity.', abort: true})
+      .refine((value) => !value.startsWith('-'), {
+        error: "Quantity can't be negative.",
+        abort: true,
+      })
+      .refine((value) => NUMBER_PATTERN.test(value), {
+        error: 'Enter a number like 2 or 1.5.',
+        abort: true,
+      })
+      .refine(
+        (value) => decimals(value) <= MAX_DECIMALS,
+        `Use at most ${MAX_DECIMALS} decimal places.`,
+      )
+      .refine(
+        (value) => wholeDigits(value) <= MAX_WHOLE_DIGITS,
+        'Quantity must be less than 10,000,000.',
+      ),
+    unit: optionalText(UNIT_MAX_LENGTH, 'Unit'),
+    location: z.enum(STORAGE_LOCATIONS, 'Choose a storage location.'),
+    dateAdded: calendarDate('Enter the date the item was added.'),
+    expirationDate: z.union([
+      z
+        .string()
+        .trim()
+        .length(0)
+        .transform(() => null),
+      calendarDate('Enter a valid expiration date or leave it blank.'),
+    ]),
+  })
+  .refine(({dateAdded, expirationDate}) => expirationDate === null || expirationDate >= dateAdded, {
+    error: "Expiration date can't be before the date added.",
+    path: ['expirationDate'],
+  })
 
 export type InventoryItemInput = z.infer<typeof inventoryItemSchema>
 export type InventoryField = keyof InventoryItemInput
 export type InventoryFormValues = Record<InventoryField, string>
 
-const FIELDS = Object.keys(inventoryItemSchema.shape) as InventoryField[]
+const FIELDS: readonly InventoryField[] = [
+  'name',
+  'quantity',
+  'unit',
+  'location',
+  'dateAdded',
+  'expirationDate',
+]
 
 /** What the add and edit forms render: the submitted values plus any field errors. */
 export type InventoryFormState = {

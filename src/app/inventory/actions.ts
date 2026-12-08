@@ -2,7 +2,6 @@
 
 import {revalidatePath} from 'next/cache'
 import {redirect} from 'next/navigation'
-import {z} from 'zod'
 
 import {type InventoryFormState, parseInventoryForm, readInventoryForm} from '@/lib/inventory'
 import {
@@ -10,8 +9,6 @@ import {
   deleteInventoryItem,
   updateInventoryItem,
 } from '@/server/services/inventory'
-
-const itemId = z.uuid()
 
 export const createInventoryItemAction = async (
   previous: InventoryFormState,
@@ -38,7 +35,7 @@ export const updateInventoryItemAction = async (
   const parsed = parseInventoryForm(values)
   if (!parsed.success) return {values, errors: parsed.errors, attempt}
 
-  const updated = itemId.safeParse(id).success ? await updateInventoryItem(id, parsed.data) : null
+  const updated = await updateInventoryItem(id, parsed.data)
   if (!updated) {
     return {values, attempt, message: 'This item no longer exists. It may have been removed.'}
   }
@@ -47,8 +44,8 @@ export const updateInventoryItemAction = async (
 }
 
 export const deleteInventoryItemAction = async (formData: FormData): Promise<void> => {
-  const id = itemId.safeParse(formData.get('id'))
+  const id = formData.get('id')
   // Deleting an item that is already gone is not an error: the list just refreshes.
-  if (id.success) await deleteInventoryItem(id.data)
+  if (typeof id === 'string') await deleteInventoryItem(id)
   revalidatePath('/inventory')
 }

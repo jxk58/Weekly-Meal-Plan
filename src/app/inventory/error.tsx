@@ -12,9 +12,10 @@ const InventoryError: React.FC<InventoryErrorProps> = ({error, retry}) => {
   }, [error])
 
   return (
-    <Card title="Couldn't load inventory">
+    <Card title="Something went wrong">
       <p className="mb-3 text-muted">
-        Something went wrong while loading your inventory. Try again in a moment.
+        Your inventory couldn&apos;t be loaded or saved. Try again in a moment. If you were saving a
+        change, check the list afterwards to see whether it went through.
       </p>
       <button
         type="button"

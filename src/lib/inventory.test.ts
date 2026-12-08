@@ -218,3 +218,29 @@ describe('toInventoryFormValues', () => {
     })
   })
 })
+
+describe('parseInventoryForm quantity limits', () => {
+  it('explains which limit a quantity breaks', () => {
+    expect(errorsFor({quantity: '12345678'}).quantity).toEqual([
+      'Quantity must be less than 10,000,000.',
+    ])
+    expect(errorsFor({quantity: '1.2345'}).quantity).toEqual(['Use at most 3 decimal places.'])
+    expect(errorsFor({quantity: 'abc'}).quantity).toEqual(['Enter a number like 2 or 1.5.'])
+  })
+
+  it('ignores leading zeros when counting digits', () => {
+    expect(parseInventoryForm(validForm({quantity: '00000001.5'})).success).toBe(true)
+  })
+})
+
+describe('parseInventoryForm dates', () => {
+  it('rejects an expiration date before the date added', () => {
+    expect(errorsFor({dateAdded: '2026-12-08', expirationDate: '2025-12-10'})).toEqual({
+      expirationDate: ["Expiration date can't be before the date added."],
+    })
+  })
+
+  it('allows an item that expires the day it was added', () => {
+    expect(parseInventoryForm(validForm({expirationDate: TODAY})).success).toBe(true)
+  })
+})

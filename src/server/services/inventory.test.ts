@@ -124,4 +124,10 @@ describe.skipIf(!testDatabaseUrl)('inventory service', () => {
     await expect(service.getInventoryItem(created.id)).resolves.toBeNull()
     await expect(service.deleteInventoryItem(created.id)).resolves.toBe(false)
   })
+
+  it('treats an id that is not a UUID as not found', async () => {
+    await expect(service.getInventoryItem('not-a-uuid')).resolves.toBeNull()
+    await expect(service.updateInventoryItem('not-a-uuid', item())).resolves.toBeNull()
+    await expect(service.deleteInventoryItem('not-a-uuid')).resolves.toBe(false)
+  })
 })

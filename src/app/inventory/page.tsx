@@ -85,7 +85,7 @@ const InventoryRow: React.FC<InventoryRowProps> = ({item, today}) => {
   return (
     <li
       data-status={status}
-      className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-2"
+      className="flex flex-col gap-1 py-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
     >
       <div className="min-w-0">
         <p className="font-medium break-words">
@@ -108,7 +108,7 @@ const InventoryRow: React.FC<InventoryRowProps> = ({item, today}) => {
           <ConfirmSubmitButton
             confirmMessage={`Remove ${item.name} from inventory?`}
             aria-label={`Remove ${item.name}`}
-            className="cursor-pointer text-danger underline"
+            className="cursor-pointer text-danger hover:underline"
           >
             Remove
           </ConfirmSubmitButton>

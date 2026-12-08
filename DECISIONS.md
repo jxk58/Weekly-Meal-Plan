@@ -185,7 +185,7 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 
 **Consequences:** The dev database has no real data, so previews show empty lists until someone adds test data there. Running a migration on production means pointing `MIGRATION_DATABASE_URL` at the production session pooler for that one command, so keep the production strings out of `.env.local` day to day. The free plan allows two active projects, so this uses the whole allowance. IDs D-013 to D-016 are reserved for the feature branches that were in flight when this entry was written.
 
-### D-013: Inventory list: "expiring soon" is three days, grouped by location, hard delete
+### D-015: Inventory list: "expiring soon" is three days, grouped by location, hard delete
 
 - **Date:** 2026-12-08
 - **Status:** Accepted
