@@ -1,5 +1,5 @@
 /**
- * Grocery list rules shared by the forms, Server Actions and services (PRD §4.3, D-010, D-013).
+ * Grocery list rules shared by the forms, Server Actions and services (PRD §4.3, D-010, D-016).
  * Pure and isomorphic: no database or Next.js imports.
  */
 import {z} from 'zod'

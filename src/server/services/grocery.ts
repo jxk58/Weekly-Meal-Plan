@@ -17,7 +17,7 @@ const byStoreName = () => [asc(sql`lower(${stores.name})`), asc(stores.id)]
 /**
  * The grocery list grouped by store (PRD §4.3). Stores are in name order and only appear when
  * they have items, including inactive ones (D-009). Within a store, items still to buy come
- * first, then purchased ones, each in the order they were added (D-013).
+ * first, then purchased ones, each in the order they were added (D-016).
  */
 export const getGroceryList = async (): Promise<StoreGroup[]> => {
   const rows = await getDb()
@@ -48,7 +48,7 @@ export const listStores = async (): Promise<Store[]> => {
 
 /**
  * Stores a grocery item form can offer: the active ones, plus `includeStoreId` even if it's
- * inactive, so editing an item doesn't force it off its current store (D-013).
+ * inactive, so editing an item doesn't force it off its current store (D-016).
  */
 export const listSelectableStores = async (includeStoreId?: string): Promise<Store[]> => {
   const visible = includeStoreId
