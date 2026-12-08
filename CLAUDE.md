@@ -129,6 +129,13 @@ Before you call a change done, `npm run check` and `npm run build` must both pas
 
 - TypeScript strict. No `any`; use `unknown` and narrow it. Infer types from Zod and Drizzle (`z.infer`, `$inferSelect`) instead of declaring them twice.
 - Prettier handles formatting and ESLint handles correctness. Don't hand-format.
+- House style (D-012), enforced by Prettier and ESLint:
+  - No semicolons (Prettier `semi: false`).
+  - Single quotes for strings and imports: `import {z} from 'zod'` (Prettier `singleQuote: true`). JSX attributes keep double quotes.
+  - No spaces inside braces: `const {week} = await searchParams` (Prettier `bracketSpacing: false`).
+  - Arrow functions, never the `function` keyword: `const addDays = (day: IsoDate, days: number): IsoDate => {...}` (ESLint `func-style`, `prefer-arrow-callback` and a `no-restricted-syntax` rule). Object and class methods are fine, and so are generators (`const gen = function* () {}`) and functions that declare a `this` parameter, since arrows have neither form.
+  - React components are typed with `React.FC<Props>`: `export const Card: React.FC<CardProps> = ({title, children}) => {...}`. Declare a named props type (`type CardProps = {...}`), use `React.FC<PageProps<'/meals'>>` or `React.FC<LayoutProps<'/'>>` for pages and layouts, and plain `React.FC` for components without props. Async Server Components use it too. No import is needed for `React`. ESLint rejects an untyped PascalCase arrow function in a `.tsx` file.
+  - Next.js files that need a default export (pages, layouts) declare the component as a `const` and end with `export default Name`. Route handlers use `export const GET = async () => {...}`.
 - Use the `@/` import alias inside `src/`, except in `src/server/db/schema.ts`.
 - Prefer small, explicit functions over clever abstractions. This is a small personal app, so don't build for scale it doesn't need, but keep the layering clean so P1/P2 features (recipes, suggestions) slot in.
 - Name things after the PRD's entities: `mealPlanEntries`, `inventoryItems`, `groceryItems`, `stores` (tables), and singular names for types.

@@ -1,22 +1,22 @@
-import type { Metadata, Viewport } from "next";
-import Link from "next/link";
+import type {Metadata, Viewport} from 'next'
+import Link from 'next/link'
 
-import { SiteNav } from "@/components/site-nav";
-import { TimezoneCookie } from "@/components/timezone-cookie";
+import {SiteNav} from '@/components/site-nav'
+import {TimezoneCookie} from '@/components/timezone-cookie'
 
-import "./globals.css";
+import './globals.css'
 
 export const metadata: Metadata = {
-  title: { default: "Meal Planner", template: "%s · Meal Planner" },
-  description: "Weekly meal planning, food inventory and grocery lists.",
-};
+  title: {default: 'Meal Planner', template: '%s · Meal Planner'},
+  description: 'Weekly meal planning, food inventory and grocery lists.',
+}
 
 export const viewport: Viewport = {
-  width: "device-width",
+  width: 'device-width',
   initialScale: 1,
-};
+}
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+const RootLayout: React.FC<LayoutProps<'/'>> = ({children}) => {
   return (
     <html lang="en">
       <body className="min-h-dvh font-sans antialiased">
@@ -30,5 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <TimezoneCookie />
       </body>
     </html>
-  );
+  )
 }
+
+export default RootLayout

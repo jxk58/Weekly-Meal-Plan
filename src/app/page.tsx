@@ -1,8 +1,8 @@
-import Link from "next/link";
+import Link from 'next/link'
 
-import { Card, Empty } from "@/components/card";
+import {Card, Empty} from '@/components/card'
 
-export default function DashboardPage() {
+const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-bold">This week</h1>
@@ -25,5 +25,7 @@ export default function DashboardPage() {
         </Empty>
       </Card>
     </div>
-  );
+  )
 }
+
+export default DashboardPage
