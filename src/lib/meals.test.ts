@@ -31,6 +31,7 @@ describe('mealInputSchema', () => {
     ['an unknown meal type', {mealType: 'brunch'}, 'mealType'],
     ['an impossible date', {date: '2026-02-30'}, 'date'],
     ['a date with a time', {date: '2026-12-08T10:00'}, 'date'],
+    ['year zero, which Postgres rejects', {date: '0000-01-01'}, 'date'],
   ])('rejects %s', (_label, change, field) => {
     const result = mealInputSchema.safeParse({...valid, ...change})
     expect(result.success).toBe(false)

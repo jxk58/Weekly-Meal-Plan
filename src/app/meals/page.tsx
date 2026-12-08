@@ -11,8 +11,8 @@ import type {MealPlanEntry} from '@/server/db/schema'
 import {listMealsForWeek} from '@/server/services/meals'
 import {getToday} from '@/server/time'
 
-import {deleteMealAction} from './actions'
-import {MealForm} from './meal-form'
+import {deleteMealAction} from '@/app/meals/actions'
+import {MealForm} from '@/app/meals/meal-form'
 
 export const metadata: Metadata = {title: 'Meals'}
 
@@ -53,12 +53,13 @@ const WeekView: React.FC<WeekViewProps> = async ({searchParams}) => {
   const nextWeek = addDays(days[0], 7)
 
   const slots = groupBySlot(await listMealsForWeek(days[0]))
+  // One form at a time: an edit link wins over an add link if a URL somehow has both.
+  const editId = typeof edit === 'string' ? edit : null
   const addType = mealTypeSchema.safeParse(add)
   const addSlot =
-    addType.success && typeof day === 'string' && days.includes(day)
+    !editId && addType.success && typeof day === 'string' && days.includes(day)
       ? slotKey(day, addType.data)
       : null
-  const editId = typeof edit === 'string' ? edit : null
 
   return (
     <>

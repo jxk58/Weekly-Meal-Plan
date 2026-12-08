@@ -22,11 +22,11 @@ export const mealInputSchema = z.object({
     .string({error: 'Enter a meal name'})
     .trim()
     .min(1, 'Enter a meal name')
-    .max(MEAL_NAME_MAX_LENGTH, `Keep the name under ${MEAL_NAME_MAX_LENGTH} characters`),
+    .max(MEAL_NAME_MAX_LENGTH, `Use at most ${MEAL_NAME_MAX_LENGTH} characters`),
   notes: z
     .string()
     .trim()
-    .max(MEAL_NOTES_MAX_LENGTH, `Keep notes under ${MEAL_NOTES_MAX_LENGTH} characters`)
+    .max(MEAL_NOTES_MAX_LENGTH, `Use at most ${MEAL_NOTES_MAX_LENGTH} characters`)
     .optional()
     .transform((value) => (value ? value : null)),
 })

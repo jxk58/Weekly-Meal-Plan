@@ -16,7 +16,7 @@ describe('parseIsoDate', () => {
     expect(parseIsoDate('2028-02-29')).toBe('2028-02-29')
   })
 
-  it.each(['not-a-date', '2026-13-01', '2026-02-30', '2027-02-29', '2026-1-5', ''])(
+  it.each(['not-a-date', '2026-13-01', '2026-02-30', '2027-02-29', '2026-1-5', '', '0000-01-01'])(
     'rejects %j',
     (value) => {
       expect(parseIsoDate(value)).toBeNull()

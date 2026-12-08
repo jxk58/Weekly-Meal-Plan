@@ -7,7 +7,7 @@ import type {IsoDate} from '@/lib/dates'
 import {labelFor, MEAL_TYPES, type MealType} from '@/lib/domain'
 import {MEAL_NAME_MAX_LENGTH, MEAL_NOTES_MAX_LENGTH, type MealField} from '@/lib/meals'
 
-import {addMealAction, type MealFormState, updateMealAction} from './actions'
+import {addMealAction, type MealFormState, updateMealAction} from '@/app/meals/actions'
 
 type MealFormProps = {
   /** Present when editing an existing meal. Adding fixes the date and meal type to the slot. */
