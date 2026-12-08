@@ -100,3 +100,63 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 **Decision:** Everything in D-003 about calendar dates still holds: meal and expiration dates are Postgres `date` columns in Drizzle's string mode, passed around as `YYYY-MM-DD` strings, with all date math in `src/lib/dates.ts`, and weeks run Monday to Sunday. Timestamps, if any, are `timestamptz` (stored as UTC). What changes is the zone used for "today": a client component in the root layout (`TimezoneCookie`) writes the browser's IANA zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) to a `tz` cookie on every full page load (`Path=/`, one year, `SameSite=Lax`, `Secure` on HTTPS, not `HttpOnly` because the browser writes it). If the value changed, it calls `router.refresh()` so the page re-renders in the new zone. The server reads the cookie through `getTimezone()` in `src/server/time.ts`, validates it as an IANA zone with `isValidTimezone()`, and falls back to `APP_TIME_ZONE` (default `UTC`) when it is missing or invalid. `getToday()` returns today's date in that zone. Displayed timestamps use the same zone.
 
 **Consequences:** `APP_TIME_ZONE` becomes only a fallback, still worth setting to the household's usual zone. On the very first visit, or right after a zone change, the server renders once in the fallback zone and the page then refreshes itself. Anything that reads the zone reads cookies, so it must sit inside `<Suspense>`; the static shell is unaffected. Two devices in different zones can disagree about "today" near midnight. The cookie is not a secret, but its value is untrusted input, so it is always validated before use.
+
+### D-007: A meal slot can hold several meals
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §4.1, §5 (MealPlanEntry)
+
+**Context:** The PRD gives each day breakfast, lunch and dinner "slots" but doesn't say whether a slot holds one meal or several. A unique rule on date and meal type would make "add to a filled slot" an edit; without one, a slot can list several dishes.
+
+**Decision:** Each `meal_plan_entries` row is one meal. Several rows can share the same `date` and `meal_type`, and the planner lists them in the order they were added (`created_at`, then `id`). There is a plain (non-unique) index on `(date, meal_type)` for the week view.
+
+**Consequences:** Adding a meal never replaces another; editing and deleting work per row. Adding a one-per-slot rule later would need a migration that resolves existing duplicates first.
+
+### D-008: Inventory items with the same name are separate records
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §5 ("Define how inventory entries with duplicate item names are handled")
+
+**Context:** The same food is often held in several places or bought on different days, for example one carton of milk that expires Friday and another that expires next week. Merging by name would lose the separate location and expiration date.
+
+**Decision:** Allow duplicate names. Each `inventory_items` row is one batch with its own quantity, location and expiration date, and there is no uniqueness rule on `name`. The database doesn't merge or reject duplicates.
+
+**Consequences:** Lists show each batch on its own row, so expiration highlighting stays accurate per batch. If merging or a "you already have this" hint is wanted later, it belongs in the service or UI, not in a constraint.
+
+### D-009: Stores are deactivated, not deleted, and names are unique ignoring case
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §4.3, §5 (Store, GroceryItem)
+
+**Context:** Grocery items point at a store, and the PRD gives stores an "active status". Deleting a store would orphan or delete its items. "Costco" and "costco" shouldn't become two stores.
+
+**Decision:** `grocery_items.store_id` is a required foreign key to `stores` with `ON DELETE RESTRICT`. Retiring a store means setting `active = false`. Store names are unique by `lower(name)`. Costco and Trader Joe's are seeded by migration `0001_seed_stores`, which skips names that already exist, so the seed reaches Supabase through the normal `db:migrate` step.
+
+**Consequences:** Forms offer only active stores, but existing items keep showing under an inactive store until they're purchased or removed. A store can only be deleted once it has no grocery items.
+
+### D-010: Field rules for quantities, units and names
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §5 ("Validate quantities and required fields"), §6 (Data integrity)
+
+**Context:** The PRD asks for validated quantities and required fields but doesn't say which fields are required or how precise quantities are.
+
+**Decision:** Quantities are `numeric(10, 3)` with a `>= 0` check: an inventory item's quantity is required, a grocery item's is optional ("bananas" with no count is fine). Units are optional free text. Names (meal, inventory, grocery, store) are required, and a check rejects blank or whitespace-only values. An inventory item's `date_added` is required and has no database default, because "today" is the household's calendar day (D-003 and its successors), not the database server's, so the service supplies it; its expiration date is optional. Every table has `created_at` and `updated_at` (`timestamptz`, UTC, `DEFAULT now()`), and Drizzle sets `updated_at = now()` on each update.
+
+**Consequences:** Drizzle returns `numeric` values as strings (`"1.500"`), so forms and display format them. Zod schemas should mirror these rules so users get field errors before the database ever rejects a row.
+
+### D-011: Row level security on, with no policies, for every table
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §6 (Privacy); builds on D-005
+
+**Context:** Supabase exposes tables in the `public` schema through its Data API, and the `anon` key that reaches that API is not treated as secret. Without row level security, anyone with the project URL and that key could read or change household data, bypassing the app.
+
+**Decision:** Every table is declared with `.enableRLS()`, so its migration runs `ENABLE ROW LEVEL SECURITY`, and no policies are added. The app connects as the `postgres` role, which owns the tables and isn't restricted by RLS, so it keeps full access. The Data API roles (`anon`, `authenticated`) get no rows.
+
+**Consequences:** New tables must call `.enableRLS()` too. If the app ever uses the Supabase client or Supabase Auth, it will need explicit policies.
