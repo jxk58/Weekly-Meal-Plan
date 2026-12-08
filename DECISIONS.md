@@ -76,3 +76,15 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 **Decision:** Add one workflow, `.github/workflows/ci.yml`, triggered on every pull request and on pushes to `main`. A single job sets up Node (`lts/*`, with the npm cache) and runs `npm ci`, then lint, format check, typecheck, tests and `next build`. The build is included because Cache Components and prerendering errors only show up there. Newer pushes to the same branch cancel older runs. The workflow token gets only `contents: read`. Actions are pinned to commit SHAs with the version tag in a comment.
 
 **Consequences:** CI must pass before a PR is merged. `npm ci` fails if `package-lock.json` is out of sync with `package.json`, so lockfile changes must be committed. When DB-backed tests arrive, add a Postgres service container to the same job (a placeholder comment marks the spot). Pinned action SHAs need occasional manual bumps.
+
+### D-005: Supabase connection strings, driver settings and a DB health check
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §7 (data storage); builds on D-001 and D-004
+
+**Context:** Supabase offers three connection strings: direct (`db.<ref>.supabase.co:5432`), session pooler (`<pooler-host>:5432`) and transaction pooler (`<pooler-host>:6543`). The direct host is IPv6-only unless the project buys the IPv4 add-on. The transaction pooler suits serverless but doesn't support prepared statements, and postgres.js prepares them by default. Nothing in the app checked that a configured database is actually reachable.
+
+**Decision:** `DATABASE_URL` is the transaction pooler string with `?sslmode=require`, and `getDb()` passes `prepare: false` to postgres.js. `MIGRATION_DATABASE_URL` is the session pooler string, which works over IPv4 and keeps session semantics for drizzle-kit. `GET /api/health` runs `select 1` through `checkDatabase()` in `src/server/services/health.ts` and reports `ok`, `not_configured` or `error` (HTTP 503) with only an error code, never the driver message, since that can contain connection details. CI runs a `postgres:17-alpine` service container and passes `TEST_DATABASE_URL` to the tests, which DB-backed tests use and skip without.
+
+**Consequences:** Setup steps live in README.md under "Connecting to Supabase". `/api/health` is unauthenticated, so it must keep exposing nothing beyond a status and an error code; it also wakes the database on every call. If the project later moves to Supabase's dedicated pooler or the direct connection, `prepare: false` can be revisited.

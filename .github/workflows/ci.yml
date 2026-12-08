@@ -19,16 +19,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    # Future DB tests: add a Postgres service container here, e.g.
-    #   services:
-    #     postgres:
-    #       image: postgres:<pinned version>
-    #       env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: meal_planner_test }
-    #       ports: ["5432:5432"]
-    #       options: >-
-    #         --health-cmd pg_isready --health-interval 5s
-    #         --health-timeout 5s --health-retries 10
-    # then run `npm run db:migrate` and pass DATABASE_URL to the test step via `env:`.
+    # Real Postgres for DB-backed tests (CLAUDE.md: no mocks or SQLite). Tests that need it
+    # read TEST_DATABASE_URL and are skipped when it's unset.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: meal_planner_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
 
     steps:
       - name: Check out repository
@@ -54,6 +56,8 @@ jobs:
 
       - name: Run tests (Vitest)
         run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meal_planner_test
 
       # The build catches Cache Components and prerendering errors that the checks above can't.
       - name: Build (next build)
