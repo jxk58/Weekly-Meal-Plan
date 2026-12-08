@@ -2,7 +2,7 @@ import Link from 'next/link'
 
 import {Card, Empty} from '@/components/card'
 
-const DashboardPage = () => {
+const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-bold">This week</h1>

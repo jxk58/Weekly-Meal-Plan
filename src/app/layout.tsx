@@ -16,7 +16,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-const RootLayout = ({children}: LayoutProps<'/'>) => {
+const RootLayout: React.FC<LayoutProps<'/'>> = ({children}) => {
   return (
     <html lang="en">
       <body className="min-h-dvh font-sans antialiased">

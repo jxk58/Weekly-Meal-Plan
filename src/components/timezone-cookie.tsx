@@ -18,7 +18,7 @@ const readCookie = (name: string): string | undefined => {
  * cookie, and if the zone changed (first visit, travel, or a bad cookie) and the cookie was
  * saved, it re-renders the page so "today" is computed in the right zone. Renders nothing.
  */
-export const TimezoneCookie = () => {
+export const TimezoneCookie: React.FC = () => {
   const router = useRouter()
 
   useEffect(() => {

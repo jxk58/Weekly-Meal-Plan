@@ -14,7 +14,7 @@ const isActive = (pathname: string, href: string): boolean => {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export const SiteNav = () => {
+export const SiteNav: React.FC = () => {
   const pathname = usePathname()
 
   return (

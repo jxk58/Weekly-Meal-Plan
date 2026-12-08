@@ -10,7 +10,7 @@ import {getToday} from '@/server/time'
 
 export const metadata: Metadata = {title: 'Meals'}
 
-const MealsPage = ({searchParams}: PageProps<'/meals'>) => {
+const MealsPage: React.FC<PageProps<'/meals'>> = ({searchParams}) => {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-bold">Meal plan</h1>
@@ -21,7 +21,11 @@ const MealsPage = ({searchParams}: PageProps<'/meals'>) => {
   )
 }
 
-const WeekView = async ({searchParams}: {searchParams: PageProps<'/meals'>['searchParams']}) => {
+type WeekViewProps = {
+  searchParams: PageProps<'/meals'>['searchParams']
+}
+
+const WeekView: React.FC<WeekViewProps> = async ({searchParams}) => {
   const {week} = await searchParams
 
   let anchor: string
