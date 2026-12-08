@@ -11,8 +11,9 @@ function createDb() {
   const url = getEnv().DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set");
   // Serverless: one connection per function instance; Supabase's pooler does the pooling.
-  // postgres.js doesn't use prepared statements by default, which the transaction pooler requires.
-  const client = postgres(url, { max: 1 });
+  // postgres.js prepares statements by default, and Supabase's transaction pooler (port 6543)
+  // doesn't support them, so turn them off. TLS comes from `?sslmode=require` in the URL.
+  const client = postgres(url, { max: 1, prepare: false });
   return drizzle(client, { schema, casing: "snake_case" });
 }
 

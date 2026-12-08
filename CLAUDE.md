@@ -99,7 +99,9 @@ Before you call a change done, `npm run check` and `npm run build` must both pas
 - Review the generated SQL before committing. drizzle-kit can turn a rename into a drop-and-add. Each migration should be one logical change.
 - Never edit a migration that has already been applied to the hosted database. Add a new one instead.
 - Vercel doesn't run migrations. Run `npm run db:migrate` against Supabase (using `MIGRATION_DATABASE_URL`, the direct connection) before deploying code that depends on the change.
-- At runtime, use the Supabase pooled URL (transaction mode, port 6543). `getDb()` keeps one connection per function instance, and postgres.js doesn't use prepared statements, which the pooler requires.
+- At runtime, use the Supabase transaction pooler URL (port 6543) with `?sslmode=require`. `getDb()` keeps one connection per function instance and passes `prepare: false`, because postgres.js prepares statements by default and the transaction pooler doesn't support them (D-005).
+- For migrations, `MIGRATION_DATABASE_URL` is the session pooler (same host, port 5432). The direct `db.<ref>.supabase.co` host is IPv6-only without the IPv4 add-on.
+- `GET /api/health` runs `select 1` and reports the database status (`ok`, `not_configured`, or `error` with a code only). Use it to verify a connection locally and after a deploy.
 
 ## Deployment (Vercel)
 
@@ -118,7 +120,7 @@ Before you call a change done, `npm run check` and `npm run build` must both pas
 
 - Vitest with jsdom and Testing Library, for pure logic (`src/lib`), services and synchronous components.
 - Vitest can't render `async` Server Components. Keep the logic out of them, test that logic directly, and leave whole-page flows to end-to-end tests. Playwright gets added when the first CRUD flow lands.
-- DB-backed service tests run against a real Postgres (local Docker or CI service container), not mocks or SQLite.
+- DB-backed service tests run against a real Postgres (local Docker or CI service container), not mocks or SQLite. They read `TEST_DATABASE_URL` and use `it.skipIf(!testDatabaseUrl)`; CI provides a Postgres service and sets it. Import services in tests with `vi.mock("server-only", () => ({}))` and `// @vitest-environment node`.
 - Each PRD acceptance criterion you implement should have at least one test that covers it.
 - Bug fixes start with a failing test.
 
