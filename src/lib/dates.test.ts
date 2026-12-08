@@ -14,14 +14,22 @@ describe('parseIsoDate', () => {
   it('accepts real calendar dates', () => {
     expect(parseIsoDate('2026-11-18')).toBe('2026-11-18')
     expect(parseIsoDate('2028-02-29')).toBe('2028-02-29')
+    expect(parseIsoDate('0001-01-01')).toBe('0001-01-01')
+    expect(parseIsoDate('9998-12-31')).toBe('9998-12-31')
   })
 
-  it.each(['not-a-date', '2026-13-01', '2026-02-30', '2027-02-29', '2026-1-5', '', '0000-01-01'])(
-    'rejects %j',
-    (value) => {
-      expect(parseIsoDate(value)).toBeNull()
-    },
-  )
+  it.each([
+    'not-a-date',
+    '2026-13-01',
+    '2026-02-30',
+    '2027-02-29',
+    '2026-1-5',
+    '',
+    '0000-01-01',
+    '9999-12-31',
+  ])('rejects %j', (value) => {
+    expect(parseIsoDate(value)).toBeNull()
+  })
 })
 
 describe('weekStart', () => {

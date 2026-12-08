@@ -109,7 +109,7 @@ Before you call a change done, `npm run check` and `npm run build` must both pas
 
 ## Configuration and secrets
 
-- All env vars are read through `getEnv()` in `src/server/env.ts`, which validates them with Zod. Don't read `process.env` anywhere else. `drizzle.config.ts` is the one exception, because it runs outside Next.
+- All env vars are read through `getEnv()` in `src/server/env.ts`, which validates them with Zod. Don't read `process.env` anywhere else. `drizzle.config.ts`, `playwright.config.ts` and the `e2e/` helpers are the exceptions, because they run outside Next.
 - Never expose a secret to the browser. Don't create `NEXT_PUBLIC_*` variables for anything sensitive.
 - Local values go in `.env.local`, which is gitignored. Keep `.env.example` up to date with every variable name and placeholder values.
 - **The repo is public.** Never commit credentials, connection strings or Supabase keys, and never print them in logs or error pages.
