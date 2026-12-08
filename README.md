@@ -23,7 +23,7 @@ Open http://localhost:3000.
 1. In the Supabase dashboard, open the project and click **Connect**.
 2. Copy the **Transaction pooler** string (port 6543). Its user is `postgres.<project-ref>`. Put in your database password and add `?sslmode=require` to the end. That's `DATABASE_URL`.
 3. Copy the **Session pooler** string (same host, port 5432), with the same password and `?sslmode=require`. That's `MIGRATION_DATABASE_URL`. Skip the "Direct connection" (`db.<project-ref>.supabase.co`): it's IPv6-only unless the project has the IPv4 add-on, so it fails from most home networks and from Vercel.
-4. Put both in `.env.local`, plus `APP_TIME_ZONE` (for example `America/Los_Angeles`).
+4. Put both in `.env.local`, plus `APP_TIME_ZONE` (for example `America/Los_Angeles`). The app uses your browser's time zone for "today", and this is only the fallback for a first visit.
 5. Run `npm run dev` and open http://localhost:3000/api/health. A working connection returns `"database": { "status": "ok", ... }`. A failure returns HTTP 503 with an error code only, for example `28P01` (wrong password), `ENOTFOUND` (wrong host), `TIMEOUT` or `CONNECT_TIMEOUT` (network or IPv6 problem).
 6. On Vercel, set `DATABASE_URL` (the transaction pooler string) and `APP_TIME_ZONE` for Preview and Production, deploy, and check `/api/health` on the deployment.
 

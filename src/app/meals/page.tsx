@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { Card, Empty } from "@/components/card";
-import { addDays, formatDate, parseIsoDate, todayIn, weekDates } from "@/lib/dates";
+import { addDays, formatDate, parseIsoDate, weekDates } from "@/lib/dates";
 import { labelFor, MEAL_TYPES } from "@/lib/domain";
-import { getEnv } from "@/server/env";
+import { getToday } from "@/server/time";
 
 export const metadata: Metadata = { title: "Meals" };
 
@@ -24,10 +23,11 @@ export default function MealsPage({ searchParams }: PageProps<"/meals">) {
 
 async function WeekView({ searchParams }: { searchParams: PageProps<"/meals">["searchParams"] }) {
   const { week } = await searchParams;
-  await connection(); // "today" must be computed per request, never at build time.
 
-  let anchor = todayIn(getEnv().APP_TIME_ZONE);
-  if (week !== undefined) {
+  let anchor: string;
+  if (week === undefined) {
+    anchor = await getToday();
+  } else {
     const parsed = typeof week === "string" ? parseIsoDate(week) : null;
     if (!parsed) redirect("/meals");
     anchor = parsed;

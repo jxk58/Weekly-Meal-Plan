@@ -56,7 +56,7 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 ### D-003: Calendar dates as `YYYY-MM-DD` strings, "today" from a configured time zone
 
 - **Date:** 2026-11-17
-- **Status:** Accepted
+- **Status:** Superseded by D-006
 - **PRD reference:** §4.1, §4.2, §5 ("Store dates in appropriate database date fields")
 
 **Context:** Meal dates and expiration dates are calendar days, not moments in time. JavaScript `Date` objects carry a time zone, so a date can shift by a day between the server (UTC on Vercel) and the browser. "Today" also depends on where the household is, not on where the server runs.
@@ -88,3 +88,15 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 **Decision:** `DATABASE_URL` is the transaction pooler string with `?sslmode=require`, and `getDb()` passes `prepare: false` to postgres.js. `MIGRATION_DATABASE_URL` is the session pooler string, which works over IPv4 and keeps session semantics for drizzle-kit. `GET /api/health` runs `select 1` through `checkDatabase()` in `src/server/services/health.ts` and reports `ok`, `not_configured` or `error` (HTTP 503) with only an error code, never the driver message, since that can contain connection details. CI runs a `postgres:17-alpine` service container and passes `TEST_DATABASE_URL` to the tests, which DB-backed tests use and skip without.
 
 **Consequences:** Setup steps live in README.md under "Connecting to Supabase". `/api/health` is unauthenticated, so it must keep exposing nothing beyond a status and an error code; it also wakes the database on every call. If the project later moves to Supabase's dedicated pooler or the direct connection, `prepare: false` can be revisited.
+
+### D-006: "Today" comes from the browser's time zone, sent in a cookie
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §4.1, §4.2, §5; supersedes D-003
+
+**Context:** D-003 computes "today" in one fixed zone, `APP_TIME_ZONE`. That is wrong whenever the person using the app is somewhere else, for example after travel, and it has to be set by hand on every deployment. Formatting dates only in the browser would fix display, but server logic such as "this week" or "expiring soon" would still use the fixed zone, and client-only formatting can flash or cause hydration mismatches.
+
+**Decision:** Everything in D-003 about calendar dates still holds: meal and expiration dates are Postgres `date` columns in Drizzle's string mode, passed around as `YYYY-MM-DD` strings, with all date math in `src/lib/dates.ts`, and weeks run Monday to Sunday. Timestamps, if any, are `timestamptz` (stored as UTC). What changes is the zone used for "today": a client component in the root layout (`TimezoneCookie`) writes the browser's IANA zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`) to a `tz` cookie on every full page load (`Path=/`, one year, `SameSite=Lax`, `Secure` on HTTPS, not `HttpOnly` because the browser writes it). If the value changed, it calls `router.refresh()` so the page re-renders in the new zone. The server reads the cookie through `getTimezone()` in `src/server/time.ts`, validates it as an IANA zone with `isValidTimezone()`, and falls back to `APP_TIME_ZONE` (default `UTC`) when it is missing or invalid. `getToday()` returns today's date in that zone. Displayed timestamps use the same zone.
+
+**Consequences:** `APP_TIME_ZONE` becomes only a fallback, still worth setting to the household's usual zone. On the very first visit, or right after a zone change, the server renders once in the fallback zone and the page then refreshes itself. Anything that reads the zone reads cookies, so it must sit inside `<Suspense>`; the static shell is unaffected. Two devices in different zones can disagree about "today" near midnight. The cookie is not a secret, but its value is untrusted input, so it is always validated before use.
