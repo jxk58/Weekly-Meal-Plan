@@ -72,6 +72,12 @@ const INACTIVE_STORE = {
   message: 'Choose an active store',
 } as const
 
+const ITEM_GONE = {
+  ok: false,
+  field: 'form',
+  message: 'This item is no longer on the list',
+} as const
+
 export const addGroceryItem = async (
   input: GroceryItemInput,
 ): Promise<ServiceResult<keyof GroceryItemInput>> => {
@@ -87,12 +93,18 @@ export const updateGroceryItem = async (
   input: GroceryItemInput,
 ): Promise<ServiceResult<keyof GroceryItemInput>> => {
   const item = await getGroceryItem(id)
-  if (!item) return {ok: false, field: 'form', message: 'This item is no longer on the list'}
+  if (!item) return ITEM_GONE
   if (input.storeId !== item.storeId) {
     const store = await findStore(input.storeId)
     if (!store?.active) return INACTIVE_STORE
   }
-  await getDb().update(groceryItems).set(input).where(eq(groceryItems.id, id))
+  const updated = await getDb()
+    .update(groceryItems)
+    .set(input)
+    .where(eq(groceryItems.id, id))
+    .returning({id: groceryItems.id})
+  // Removed or cleared by another tab between the read above and this write.
+  if (updated.length === 0) return ITEM_GONE
   return {ok: true}
 }
 

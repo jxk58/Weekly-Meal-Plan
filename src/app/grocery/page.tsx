@@ -6,7 +6,12 @@ import {Suspense} from 'react'
 import {Card, Empty} from '@/components/card'
 import {formatAmount, hasPurchasedItems} from '@/lib/grocery'
 import type {GroceryItem, Store} from '@/server/db/schema'
-import {getGroceryList, listStores, type StoreGroup} from '@/server/services/grocery'
+import {
+  getGroceryList,
+  listSelectableStores,
+  listStores,
+  type StoreGroup,
+} from '@/server/services/grocery'
 
 import {
   clearPurchasedAction,
@@ -34,8 +39,11 @@ const GroceryPage: React.FC = () => {
 
 const GroceryList: React.FC = async () => {
   await connection() // The list must be fresh on every request, never prerendered.
-  const [groups, allStores] = await Promise.all([getGroceryList(), listStores()])
-  const activeStores = allStores.filter((store) => store.active)
+  const [groups, activeStores, allStores] = await Promise.all([
+    getGroceryList(),
+    listSelectableStores(),
+    listStores(),
+  ])
 
   return (
     <>

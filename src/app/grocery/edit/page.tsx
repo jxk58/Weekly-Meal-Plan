@@ -3,11 +3,10 @@ import {notFound} from 'next/navigation'
 import {connection} from 'next/server'
 import {Suspense} from 'react'
 
+import {GroceryItemForm} from '@/app/grocery/grocery-item-form'
 import {Card, Empty} from '@/components/card'
 import {formatQuantity, idSchema} from '@/lib/grocery'
 import {getGroceryItem, listSelectableStores} from '@/server/services/grocery'
-
-import {GroceryItemForm} from '../grocery-item-form'
 
 export const metadata: Metadata = {title: 'Edit grocery item'}
 

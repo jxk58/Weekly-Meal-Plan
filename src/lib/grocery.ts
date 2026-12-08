@@ -9,9 +9,11 @@ export const GROCERY_UNIT_MAX = 30
 export const GROCERY_NOTES_MAX = 500
 export const STORE_NAME_MAX = 60
 
-/** `numeric(10, 3)`: up to 7 digits before the point and 3 after. */
+/** Digits with an optional decimal point, such as `2`, `1.5`, `.5` or `3.`. */
 const QUANTITY_SHAPE = /^(\d+\.?\d*|\.\d+)$/
-const QUANTITY_LIMIT = 10_000_000
+/** `numeric(10, 3)`: up to 7 digits before the point and 3 after. Checked on the string, not a float. */
+const QUANTITY_INTEGER_DIGITS = 7
+const QUANTITY_DECIMAL_DIGITS = 3
 
 /** Required text: trimmed, not blank, bounded. */
 const requiredText = (label: string, max: number) => {
@@ -42,11 +44,11 @@ const optionalQuantity = z
     message: 'Enter a number of 0 or more, like 2 or 1.5',
     abort: true,
   })
-  .refine((value) => (value.split('.')[1] ?? '').length <= 3, {
+  .refine((value) => (value.split('.')[1] ?? '').length <= QUANTITY_DECIMAL_DIGITS, {
     message: 'Use at most 3 decimal places',
     abort: true,
   })
-  .refine((value) => value === '' || Number(value) < QUANTITY_LIMIT, {
+  .refine((value) => value.split('.')[0]!.replace(/^0+/, '').length <= QUANTITY_INTEGER_DIGITS, {
     message: 'Enter a number below 10,000,000',
   })
   .transform((value) => (value === '' ? null : value))

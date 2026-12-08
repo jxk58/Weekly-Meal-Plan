@@ -52,9 +52,12 @@ describe('groceryItemInputSchema', () => {
     })
   })
 
-  it.each(['0', '12', '0.125', '.5', '9999999.999'])('accepts the quantity %s', (quantity) => {
-    expect(errorsFor({...validInput, quantity})).toEqual({})
-  })
+  it.each(['0', '12', '0.125', '.5', '3.', '9999999.999', '00000001'])(
+    'accepts the quantity %s',
+    (quantity) => {
+      expect(errorsFor({...validInput, quantity})).toEqual({})
+    },
+  )
 
   it.each([
     ['-1', 'Enter a number of 0 or more, like 2 or 1.5'],
@@ -63,6 +66,8 @@ describe('groceryItemInputSchema', () => {
     ['1e3', 'Enter a number of 0 or more, like 2 or 1.5'],
     ['1.2345', 'Use at most 3 decimal places'],
     ['10000000', 'Enter a number below 10,000,000'],
+    ['10000000.5', 'Enter a number below 10,000,000'],
+    ['9999999.9995', 'Use at most 3 decimal places'],
   ])('rejects the quantity %s', (quantity, message) => {
     expect(errorsFor({...validInput, quantity})).toEqual({quantity: [message]})
   })

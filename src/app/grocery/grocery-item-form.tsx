@@ -94,7 +94,10 @@ export const GroceryItemForm: React.FC<GroceryItemFormProps> = ({stores, item}) 
         />
       </Field>
       <Field id={id('storeId')} label="Store" errors={errors.storeId}>
+        {/* React applies a select's defaultValue only on mount, and resets the form after each
+            submit, so remount it when the action hands back a different store. */}
         <select
+          key={values.storeId ?? ''}
           id={id('storeId')}
           name="storeId"
           required
