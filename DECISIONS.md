@@ -173,6 +173,30 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 
 **Consequences:** `npm run check` and CI fail on code that breaks the style; `npm run format` and `eslint --fix` repair most of it. The reformat touches nearly every file, so branches opened before it will conflict; rebase them onto it and run `npm run format` rather than resolving whitespace by hand. Arrow `const`s aren't hoisted, so a helper must be defined before it is called at module load time (calls inside other functions are fine). Generator functions keep the `function*` form because there is no arrow generator. IDs D-007 to D-011 are reserved for the core schema branch, which was in flight when this entry was written.
 
+### D-013: Playwright end-to-end tests against a production build and a throwaway Postgres
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §4.1 acceptance criteria; builds on D-002 and D-004
+
+**Context:** D-002 deferred Playwright until the first CRUD flow. The meal planner is that flow. Its acceptance criteria ("remain associated with the correct date and meal type after refreshing", "navigate to another week without losing saved plans") are page-level behavior that Vitest can't exercise, because Vitest can't render async Server Components.
+
+**Decision:** Add `@playwright/test` with specs in `e2e/` and `npm run test:e2e`. `playwright.config.ts` starts a production server (`next build` then `next start` locally; only `next start` in CI, after the build step) on port 3100 and runs every spec in Chromium at a desktop size and a phone size (Pixel 7). Tests need `E2E_DATABASE_URL`, a throwaway Postgres: the config refuses to start without it and never falls back to `DATABASE_URL`, so a run can't write to Supabase. A global setup applies the committed migrations, and each spec clears the tables it uses before each test. Tests run one at a time (one worker) because they share the database. CI installs Chromium and runs the suite after the build, against the same Postgres service the DB-backed Vitest tests use. Like `drizzle.config.ts`, the Playwright config and helpers read `process.env` directly because they run outside Next. Vitest now runs test files one at a time too (`fileParallelism: false`), because its DB-backed files share `TEST_DATABASE_URL` and clear the same tables.
+
+**Consequences:** CI takes longer (browser install plus a server start). Specs find elements by role and accessible name, so accessible labels are part of what they test. New user-facing flows add specs here.
+
+### D-014: Meal planner forms open from the URL, with length limits on meal text
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §4.1; builds on D-007 and D-010
+
+**Context:** PRD §4.1 asks for add, edit and delete in the week view but says nothing about how the forms appear or how long a meal name or note can be. The week view has 21 slots, so a form in every slot would crowd the page, especially on a phone.
+
+**Decision:** Each slot shows its meals with an "Edit" link and a "+ Add" link. Which form is open is part of the URL: `/meals?week=<monday>&add=<meal type>&day=<date>` opens the add form in that slot, and `&edit=<id>` swaps that meal for its edit form, which also holds a separate "Delete meal" button. Adding fixes the date and meal type to the slot; editing can change the name, notes, date and meal type, so a meal can move to another slot or week. The forms are client components that post to Server Actions through `useActionState`. Invalid input re-renders the form with field errors and what the user typed. A successful save or delete revalidates `/meals` and redirects to the plain week URL of the meal's date, which closes the form. Saving a meal that was deleted elsewhere shows a form error; deleting one that's already gone just returns to the week. Meal names are 1 to 200 characters after trimming, and notes are at most 2,000 characters, with blank notes stored as `NULL`; these limits live in the Zod schema and in `maxLength`, not in the database.
+
+**Consequences:** The open form survives a refresh and can be bookmarked or shared, and Back closes it. The forms post without client JS, but the week view itself streams inside `<Suspense>` (Cache Components), which needs JS to reveal, so the page as a whole still needs JavaScript. Deleting has no confirmation step; it is one deliberate click inside the edit form. Changing the length limits later is a code change, not a migration.
+
 ### D-016: How the grocery list shows, checks off, edits and clears items
 
 - **Date:** 2026-12-08
