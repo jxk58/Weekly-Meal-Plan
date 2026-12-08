@@ -8,6 +8,7 @@ describe("isValidTimezone", () => {
     expect(isValidTimezone("America/Los_Angeles")).toBe(true);
     expect(isValidTimezone("America/Argentina/Buenos_Aires")).toBe(true);
     expect(isValidTimezone("Etc/GMT+5")).toBe(true);
+    expect(isValidTimezone("+05:30")).toBe(true);
   });
 
   it("rejects unknown zones, empty values and unexpected characters", () => {

@@ -63,4 +63,11 @@ describe("TimezoneCookie", () => {
     expect(document.cookie).not.toContain("tz=");
     expect(refresh).not.toHaveBeenCalled();
   });
+
+  it("does not refresh when the browser refuses to store the cookie", () => {
+    vi.spyOn(document, "cookie", "set").mockImplementation(() => {});
+    setBrowserTimezone("America/Los_Angeles");
+    render(<TimezoneCookie />);
+    expect(refresh).not.toHaveBeenCalled();
+  });
 });
