@@ -63,10 +63,11 @@ Tests sit next to the code they cover, as `*.test.ts` or `*.test.tsx`.
 ## Domain rules (from the PRD and DECISIONS.md)
 
 - Meal types: `breakfast`, `lunch`, `dinner`. Storage locations: `fridge`, `freezer`, `pantry`, `counter`. They're defined once in `src/lib/domain.ts`, enforced in Postgres with `pgEnum`s, and checked in forms with `z.enum`.
-- **Dates are calendar dates, never instants** (D-003):
+- **Dates are calendar dates, never instants** (D-003, superseded by D-006 for the zone):
   - Store them in Postgres `date` columns (Drizzle `mode: "string"`) and pass them around as `YYYY-MM-DD` strings.
   - Use the helpers in `src/lib/dates.ts`, never `new Date(...)` arithmetic.
-  - "Today" is `todayIn(getEnv().APP_TIME_ZONE)`.
+  - "Today" is `await getToday()` from `src/server/time-zone.ts`. It uses the browser's zone from the `tz` cookie (set by `TimeZoneCookie` in the root layout) and falls back to `APP_TIME_ZONE`. Use `await getTimeZone()` to display a timestamp. Both read cookies, so call them inside `<Suspense>`.
+  - Timestamps are `timestamptz`, stored in UTC.
   - Weeks run Monday to Sunday.
 - Quantities are non-negative decimals (`numeric`, not float). Units are free text for now.
 - An inventory item's expiration date is optional. Items without one are valid and sort last.
@@ -106,7 +107,7 @@ Before you call a change done, `npm run check` and `npm run build` must both pas
 ## Deployment (Vercel)
 
 - The Vercel project's Framework Preset is set to Next.js in the dashboard; there is no `vercel.json`. Don't override the output directory, because Vercel handles `.next` itself. The Node version comes from `engines` in `package.json`.
-- Set `DATABASE_URL` (the pooled URL) and `APP_TIME_ZONE` in the Vercel project's environment variables, separately for Preview and Production.
+- Set `DATABASE_URL` (the pooled URL) and `APP_TIME_ZONE` (the fallback zone for a first visit) in the Vercel project's environment variables, separately for Preview and Production.
 - Keep the deployment private (Vercel Deployment Protection, or app-level auth) until access control is decided. The repo is public, so the deployed app must not be.
 
 ## Configuration and secrets
