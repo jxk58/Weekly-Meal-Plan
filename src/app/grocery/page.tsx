@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import type {Metadata} from 'next'
 
-import { Card, Empty } from "@/components/card";
+import {Card, Empty} from '@/components/card'
 
-export const metadata: Metadata = { title: "Grocery" };
+export const metadata: Metadata = {title: 'Grocery'}
 
-export default function GroceryPage() {
+const GroceryPage = () => {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-bold">Grocery list</h1>
@@ -12,5 +12,7 @@ export default function GroceryPage() {
         <Empty>Your grocery list is empty.</Empty>
       </Card>
     </div>
-  );
+  )
 }
+
+export default GroceryPage
