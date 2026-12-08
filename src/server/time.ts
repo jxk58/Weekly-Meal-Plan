@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 
 import { type IsoDate, todayIn } from "@/lib/dates";
-import { resolveTimeZone, TIME_ZONE_COOKIE } from "@/lib/time-zone";
+import { resolveTimezone, TIMEZONE_COOKIE } from "@/lib/time";
 import { getEnv } from "@/server/env";
 
 /**
@@ -12,14 +12,14 @@ import { getEnv } from "@/server/env";
  * `APP_TIME_ZONE` when the cookie is missing or invalid. Reads cookies, so call it inside
  * `<Suspense>`.
  */
-export async function getTimeZone(): Promise<string> {
+export async function getTimezone(): Promise<string> {
   const cookieStore = await cookies();
-  return resolveTimeZone(cookieStore.get(TIME_ZONE_COOKIE)?.value, getEnv().APP_TIME_ZONE);
+  return resolveTimezone(cookieStore.get(TIMEZONE_COOKIE)?.value, getEnv().APP_TIME_ZONE);
 }
 
 /** Today's calendar date in this request's time zone. Call it inside `<Suspense>`. */
 export async function getToday(): Promise<IsoDate> {
-  const timeZone = await getTimeZone();
+  const timeZone = await getTimezone();
   await connection(); // "today" must be computed per request, never at build time.
   return todayIn(timeZone);
 }

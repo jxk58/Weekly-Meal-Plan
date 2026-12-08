@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { isValidTimeZone } from "@/lib/time-zone";
+import { isValidTimezone } from "@/lib/time";
 
 /** The only place environment variables are read. Validated once, on first use. */
 const envSchema = z.object({
@@ -12,7 +12,7 @@ const envSchema = z.object({
   APP_TIME_ZONE: z
     .string()
     .default("UTC")
-    .refine(isValidTimeZone, "APP_TIME_ZONE must be a valid IANA time zone"),
+    .refine(isValidTimezone, "APP_TIME_ZONE must be a valid IANA time zone"),
 });
 
 export type Env = z.infer<typeof envSchema>;

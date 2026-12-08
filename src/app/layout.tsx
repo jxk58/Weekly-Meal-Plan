@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
 import { SiteNav } from "@/components/site-nav";
-import { TimeZoneCookie } from "@/components/time-zone-cookie";
+import { TimezoneCookie } from "@/components/timezone-cookie";
 
 import "./globals.css";
 
@@ -27,7 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteNav />
         </header>
         <main className="mx-auto max-w-5xl p-4">{children}</main>
-        <TimeZoneCookie />
+        <TimezoneCookie />
       </body>
     </html>
   );

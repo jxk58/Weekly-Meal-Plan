@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { isValidTimeZone, TIME_ZONE_COOKIE, TIME_ZONE_COOKIE_MAX_AGE } from "@/lib/time-zone";
+import { isValidTimezone, TIMEZONE_COOKIE, TIMEZONE_COOKIE_MAX_AGE } from "@/lib/time";
 
 function readCookie(name: string): string | undefined {
   const prefix = `${name}=`;
@@ -18,16 +18,16 @@ function readCookie(name: string): string | undefined {
  * cookie, and if the zone changed (first visit, travel, or a bad cookie) it re-renders the
  * page so "today" is computed in the right zone. Renders nothing.
  */
-export function TimeZoneCookie() {
+export function TimezoneCookie() {
   const router = useRouter();
 
   useEffect(() => {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (!isValidTimeZone(zone)) return;
+    if (!isValidTimezone(zone)) return;
 
-    const previous = readCookie(TIME_ZONE_COOKIE);
+    const previous = readCookie(TIMEZONE_COOKIE);
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
-    document.cookie = `${TIME_ZONE_COOKIE}=${zone}; Path=/; Max-Age=${TIME_ZONE_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
+    document.cookie = `${TIMEZONE_COOKIE}=${zone}; Path=/; Max-Age=${TIMEZONE_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
 
     if (previous !== zone) router.refresh();
   }, [router]);

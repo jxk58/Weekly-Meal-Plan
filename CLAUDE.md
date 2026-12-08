@@ -66,7 +66,7 @@ Tests sit next to the code they cover, as `*.test.ts` or `*.test.tsx`.
 - **Dates are calendar dates, never instants** (D-003, superseded by D-006 for the zone):
   - Store them in Postgres `date` columns (Drizzle `mode: "string"`) and pass them around as `YYYY-MM-DD` strings.
   - Use the helpers in `src/lib/dates.ts`, never `new Date(...)` arithmetic.
-  - "Today" is `await getToday()` from `src/server/time-zone.ts`. It uses the browser's zone from the `tz` cookie (set by `TimeZoneCookie` in the root layout) and falls back to `APP_TIME_ZONE`. Use `await getTimeZone()` to display a timestamp. Both read cookies, so call them inside `<Suspense>`.
+  - "Today" is `await getToday()` from `src/server/time.ts`. It uses the browser's zone from the `tz` cookie (set by `TimezoneCookie` in the root layout) and falls back to `APP_TIME_ZONE`. Use `await getTimezone()` to display a timestamp. Both read cookies, so call them inside `<Suspense>`.
   - Timestamps are `timestamptz`, stored in UTC.
   - Weeks run Monday to Sunday.
 - Quantities are non-negative decimals (`numeric`, not float). Units are free text for now.

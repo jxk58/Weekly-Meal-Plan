@@ -17,13 +17,13 @@ vi.mock("next/headers", () => ({
 vi.mock("next/server", () => ({ connection: async () => {} }));
 
 /** Load fresh so getEnv() picks up this test's APP_TIME_ZONE. */
-async function load(appTimeZone: string) {
+async function load(appTimezone: string) {
   vi.resetModules();
-  vi.stubEnv("APP_TIME_ZONE", appTimeZone);
-  return import("./time-zone");
+  vi.stubEnv("APP_TIME_ZONE", appTimezone);
+  return import("./time");
 }
 
-describe("getTimeZone and getToday", () => {
+describe("getTimezone and getToday", () => {
   beforeEach(() => {
     cookieValue.current = undefined;
     vi.useFakeTimers();
@@ -38,20 +38,20 @@ describe("getTimeZone and getToday", () => {
 
   it("uses the browser's zone from the cookie", async () => {
     cookieValue.current = "America/Los_Angeles";
-    const { getTimeZone, getToday } = await load("UTC");
-    await expect(getTimeZone()).resolves.toBe("America/Los_Angeles");
+    const { getTimezone, getToday } = await load("UTC");
+    await expect(getTimezone()).resolves.toBe("America/Los_Angeles");
     await expect(getToday()).resolves.toBe("2026-12-07");
   });
 
   it("falls back to APP_TIME_ZONE on the first visit, before the cookie exists", async () => {
-    const { getTimeZone, getToday } = await load("Asia/Tokyo");
-    await expect(getTimeZone()).resolves.toBe("Asia/Tokyo");
+    const { getTimezone, getToday } = await load("Asia/Tokyo");
+    await expect(getTimezone()).resolves.toBe("Asia/Tokyo");
     await expect(getToday()).resolves.toBe("2026-12-08");
   });
 
   it("falls back to APP_TIME_ZONE when the cookie is invalid", async () => {
     cookieValue.current = "Nowhere/Special";
-    const { getTimeZone } = await load("Europe/Berlin");
-    await expect(getTimeZone()).resolves.toBe("Europe/Berlin");
+    const { getTimezone } = await load("Europe/Berlin");
+    await expect(getTimezone()).resolves.toBe("Europe/Berlin");
   });
 });

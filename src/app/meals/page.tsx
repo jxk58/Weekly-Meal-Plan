@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { Card, Empty } from "@/components/card";
 import { addDays, formatDate, parseIsoDate, weekDates } from "@/lib/dates";
 import { labelFor, MEAL_TYPES } from "@/lib/domain";
-import { getToday } from "@/server/time-zone";
+import { getToday } from "@/server/time";
 
 export const metadata: Metadata = { title: "Meals" };
 
