@@ -55,3 +55,8 @@ export const todayIn = (timeZone: string, now: Date = new Date()): IsoDate => {
 export const formatDate = (day: IsoDate, options: Intl.DateTimeFormatOptions): string => {
   return new Intl.DateTimeFormat('en-US', {...options, timeZone: 'UTC'}).format(toUtc(day))
 }
+
+/** Whole days from `from` to `to` (negative when `to` is earlier). */
+export const daysBetween = (from: IsoDate, to: IsoDate): number => {
+  return Math.round((toUtc(to).getTime() - toUtc(from).getTime()) / 86_400_000)
+}

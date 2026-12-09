@@ -184,3 +184,15 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 **Decision:** Use two Supabase projects on the free plan, in the same region (`us-west-2`). `weekly-meal-plan` is production and is used only by Vercel's Production environment. `weekly-meal-plan-dev` is used by local development (`.env.local`) and by Vercel's Preview and Development environments. Each Vercel environment has its own `DATABASE_URL`. Every migration runs on the dev project first, and on production just before the change that needs it is deployed. CI keeps its own throwaway Postgres (D-004). Supabase Branching (a database per PR) is a paid feature and more than a personal app needs.
 
 **Consequences:** The dev database has no real data, so previews show empty lists until someone adds test data there. Running a migration on production means pointing `MIGRATION_DATABASE_URL` at the production session pooler for that one command, so keep the production strings out of `.env.local` day to day. The free plan allows two active projects, so this uses the whole allowance. IDs D-013 to D-016 are reserved for the feature branches that were in flight when this entry was written.
+
+### D-015: Inventory list: "expiring soon" is three days, grouped by location, hard delete
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §4.2 (highlight items approaching expiration, filter or group by location, remove items)
+
+**Context:** The PRD asks to highlight items "approaching expiration" without saying how close that is, to "filter or group" by location without choosing one, and to "remove" items without saying whether removal keeps a record.
+
+**Decision:** An item is _expired_ when its expiration date is before today and _expiring soon_ when it falls between today and three days from today, inclusive (`EXPIRING_SOON_DAYS` in `src/lib/inventory.ts`). "Today" is the household's calendar day from D-006. The inventory page both groups and filters: it shows one card per location in the order fridge, freezer, pantry, counter, and `?location=` narrows it to one. Within a group, items sort by expiration date with undated items last, then by name ignoring case; `?sort=name` sorts by name first. Removing an item deletes the row. It asks for confirmation when JavaScript is available. Form limits on top of D-010: names up to 200 characters, units up to 50, quantities below 10,000,000 with at most three decimals, and dates between 1900-01-01 and 2999-12-31. An expiration date may be earlier than the date added, so stock that had already expired can be recorded.
+
+**Consequences:** The three-day window is a constant, so changing it, or making it a setting later, touches one place. Deleted items leave no history, so waste tracking (PRD §9) would need a status column or a log table instead of a delete. The dashboard's "expiring soon" card (§4.4) should reuse `expirationStatus()` so both pages agree. D-013 and D-014 are reserved for the meal planner branch, which was in flight when this entry was written.
