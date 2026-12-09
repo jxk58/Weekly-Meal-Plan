@@ -11,7 +11,7 @@ import {
   invalidProps,
   PRIMARY_BUTTON_CLASS,
   SECONDARY_BUTTON_CLASS,
-} from '@/app/grocery/form-parts'
+} from '@/components/form-parts'
 import {
   GROCERY_NAME_MAX,
   GROCERY_NOTES_MAX,
@@ -59,7 +59,8 @@ export const GroceryItemForm: React.FC<GroceryItemFormProps> = ({stores, item}) 
   if (stores.length === 0) {
     return (
       <p className="text-muted">
-        There are no active stores. Add or reactivate one under Stores first.
+        There are no active stores. Add or reactivate one in <Link href="/settings">Settings</Link>{' '}
+        first.
       </p>
     )
   }

@@ -7,28 +7,21 @@ import {
   clearPurchasedAction,
   deleteGroceryItemAction,
   setPurchasedAction,
-  setStoreActiveAction,
 } from '@/app/grocery/actions'
 import {GroceryItemForm} from '@/app/grocery/grocery-item-form'
-import {StoreForm} from '@/app/grocery/store-form'
-import {SECONDARY_BUTTON_CLASS} from '@/app/grocery/form-parts'
+import {SECONDARY_BUTTON_CLASS} from '@/components/form-parts'
 import {PurchasedToggle} from '@/app/grocery/purchased-toggle'
 import {Card, Empty} from '@/components/card'
 import {formatAmount, hasPurchasedItems} from '@/lib/grocery'
-import type {GroceryItem, Store} from '@/server/db/schema'
-import {
-  getGroceryList,
-  listSelectableStores,
-  listStores,
-  type StoreGroup,
-} from '@/server/services/grocery'
+import type {GroceryItem} from '@/server/db/schema'
+import {getGroceryList, listSelectableStores, type StoreGroup} from '@/server/services/grocery'
 
-export const metadata: Metadata = {title: 'Grocery'}
+export const metadata: Metadata = {title: 'Groceries'}
 
 const GroceryPage: React.FC = () => {
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-bold">Grocery list</h1>
+      <h1 className="text-3xl font-bold">Groceries</h1>
       <Suspense fallback={<Empty>Loading grocery list…</Empty>}>
         <GroceryList />
       </Suspense>
@@ -38,11 +31,7 @@ const GroceryPage: React.FC = () => {
 
 const GroceryList: React.FC = async () => {
   await connection() // The list must be fresh on every request, never prerendered.
-  const [groups, activeStores, allStores] = await Promise.all([
-    getGroceryList(),
-    listSelectableStores(),
-    listStores(),
-  ])
+  const [groups, activeStores] = await Promise.all([getGroceryList(), listSelectableStores()])
 
   return (
     <>
@@ -65,8 +54,6 @@ const GroceryList: React.FC = async () => {
           </button>
         </form>
       ) : null}
-
-      <StoresCard stores={allStores} />
     </>
   )
 }
@@ -130,40 +117,6 @@ const GroceryRow: React.FC<GroceryRowProps> = ({item}) => {
         </button>
       </form>
     </li>
-  )
-}
-
-type StoresCardProps = {
-  stores: Store[]
-}
-
-/** Configurable stores (PRD §4.3): add one, or retire it without losing its items (D-009). */
-const StoresCard: React.FC<StoresCardProps> = ({stores}) => {
-  return (
-    <Card title="Stores">
-      <ul className="mb-3 divide-y divide-border">
-        {stores.map((store) => (
-          <li key={store.id} className="flex items-center justify-between gap-3 py-2">
-            <span className={store.active ? undefined : 'text-muted'}>
-              {store.name}
-              {store.active ? null : ' (inactive)'}
-            </span>
-            <form action={setStoreActiveAction}>
-              <input type="hidden" name="id" value={store.id} />
-              <input type="hidden" name="active" value={store.active ? 'false' : 'true'} />
-              <button
-                type="submit"
-                aria-label={`${store.active ? 'Deactivate' : 'Reactivate'} ${store.name}`}
-                className={SECONDARY_BUTTON_CLASS}
-              >
-                {store.active ? 'Deactivate' : 'Reactivate'}
-              </button>
-            </form>
-          </li>
-        ))}
-      </ul>
-      <StoreForm />
-    </Card>
   )
 }
 

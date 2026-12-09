@@ -10,17 +10,12 @@ import {
   groceryItemUpdateSchema,
   idSchema,
   setPurchasedSchema,
-  setStoreActiveSchema,
-  storeInputSchema,
-  type StoreFormState,
 } from '@/lib/grocery'
 import {
   addGroceryItem,
-  addStore,
   clearPurchasedGroceryItems,
   deleteGroceryItem,
   setGroceryItemPurchased,
-  setStoreActive,
   updateGroceryItem,
 } from '@/server/services/grocery'
 
@@ -105,29 +100,5 @@ export const deleteGroceryItemAction = async (formData: FormData): Promise<void>
 
 export const clearPurchasedAction = async (): Promise<void> => {
   await clearPurchasedGroceryItems()
-  revalidatePath(GROCERY_PATH)
-}
-
-export const addStoreAction = async (
-  _previous: StoreFormState,
-  formData: FormData,
-): Promise<StoreFormState> => {
-  const raw = {name: '', ...textValues(formData, ['name'])}
-  const parsed = storeInputSchema.safeParse(raw)
-  if (!parsed.success) {
-    return {status: 'error', errors: z.flattenError(parsed.error).fieldErrors, values: raw}
-  }
-  const result = await addStore(parsed.data)
-  if (!result.ok) {
-    return {status: 'error', errors: {[result.field]: [result.message]}, values: raw}
-  }
-  revalidatePath(GROCERY_PATH)
-  return {status: 'success'}
-}
-
-export const setStoreActiveAction = async (formData: FormData): Promise<void> => {
-  const parsed = setStoreActiveSchema.safeParse(Object.fromEntries(formData))
-  if (!parsed.success) return
-  await setStoreActive(parsed.data.id, parsed.data.active)
   revalidatePath(GROCERY_PATH)
 }
