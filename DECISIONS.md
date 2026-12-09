@@ -232,3 +232,15 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 **Decision:** An item is _expired_ when its expiration date is before today and _expiring soon_ when it falls between today and three days from today, inclusive (`EXPIRING_SOON_DAYS` in `src/lib/inventory.ts`). "Today" is the household's calendar day from D-006. The inventory page both groups and filters: it shows one card per location in the order fridge, freezer, pantry, counter, and `?location=` narrows it to one. Within a group, items sort by expiration date with undated items last, then by name ignoring case; `?sort=name` sorts by name first. Removing an item deletes the row. It asks for confirmation when JavaScript is available. Form limits on top of D-010: names up to 200 characters, units up to 50, quantities below 10,000,000 with at most three decimals, and dates between 1900-01-01 and 2999-12-31. An expiration date may be earlier than the date added, so stock that had already expired can be recorded.
 
 **Consequences:** The three-day window is a constant, so changing it, or making it a setting later, touches one place. Deleted items leave no history, so waste tracking (PRD §9) would need a status column or a log table instead of a delete. The dashboard's "expiring soon" card (§4.4) should reuse `expirationStatus()` so both pages agree. D-013 and D-014 are reserved for the meal planner branch, which was in flight when this entry was written.
+
+### D-018: No query pipelining and a query timeout on the transaction pooler
+
+- **Date:** 2026-12-09
+- **Status:** Accepted
+- **PRD reference:** §7 (data storage); builds on D-005
+
+**Context:** After the first deploy with data pages, production pages showed only their loading placeholders. postgres.js pipelines queries that run at the same time on one connection, and the grocery page runs two with `Promise.all`. Supabase's transaction pooler (port 6543) accepts pipelined queries but never answers them, so that connection hung. With `max: 1`, every later query in the same function instance queued behind it, so every data page hung until Vercel's 300-second timeout. The postgres.js README documents this for Supavisor before 2.10. The session pooler (port 5432) and CI's plain Postgres don't have the problem, so CI never caught it.
+
+**Decision:** `getDb()` passes `max_pipeline: 1` to postgres.js. Queries that run at the same time wait their turn on the one connection instead of being pipelined, so services and pages may keep using `Promise.all`. It also sets `connect_timeout: 10` and `query_timeout: 15` (seconds): a query the pooler never answers rejects with `QUERY_TIMEOUT` and the connection is replaced, so a page shows an error instead of loading forever. The options live in `CLIENT_OPTIONS` in `src/server/db/client.ts`, with a unit test.
+
+**Consequences:** Concurrent queries in one request run one after another, a few milliseconds each at this app's size. A query that legitimately takes longer than 15 seconds fails, which no query here should. `max_pipeline` can go back to the default once Supabase runs Supavisor 2.10 or later and that has been checked against port 6543.
