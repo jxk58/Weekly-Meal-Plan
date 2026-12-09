@@ -8,7 +8,8 @@ const LINKS = [
   {href: '/', label: 'Home'},
   {href: '/meals', label: 'Meals'},
   {href: '/inventory', label: 'Inventory'},
-  {href: '/grocery', label: 'Grocery'},
+  {href: '/grocery', label: 'Groceries'},
+  {href: '/settings', label: 'Settings'},
 ] as const
 
 const isActive = (pathname: string, href: string): boolean => {

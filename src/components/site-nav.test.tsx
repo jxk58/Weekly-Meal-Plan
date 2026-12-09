@@ -14,7 +14,7 @@ afterEach(cleanup)
 describe('SiteNav', () => {
   it('links to all primary sections', () => {
     render(<SiteNav />)
-    for (const label of ['Home', 'Meals', 'Inventory', 'Grocery']) {
+    for (const label of ['Home', 'Meals', 'Inventory', 'Groceries', 'Settings']) {
       expect(screen.getByRole('link', {name: label})).toBeDefined()
     }
   })
@@ -23,7 +23,9 @@ describe('SiteNav', () => {
     ['/', 'Home'],
     ['/meals', 'Meals'],
     ['/inventory', 'Inventory'],
-    ['/grocery', 'Grocery'],
+    ['/grocery', 'Groceries'],
+    ['/grocery/edit', 'Groceries'],
+    ['/settings', 'Settings'],
   ])('marks only the current section on %s', (path, label) => {
     pathname.current = path
     render(<SiteNav />)

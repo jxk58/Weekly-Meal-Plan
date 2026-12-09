@@ -173,6 +173,18 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 
 **Consequences:** `npm run check` and CI fail on code that breaks the style; `npm run format` and `eslint --fix` repair most of it. The reformat touches nearly every file, so branches opened before it will conflict; rebase them onto it and run `npm run format` rather than resolving whitespace by hand. Arrow `const`s aren't hoisted, so a helper must be defined before it is called at module load time (calls inside other functions are fine). Generator functions keep the `function*` form because there is no arrow generator. IDs D-007 to D-011 are reserved for the core schema branch, which was in flight when this entry was written.
 
+### D-016: How the grocery list shows, checks off, edits and clears items
+
+- **Date:** 2026-12-08
+- **Status:** Accepted
+- **PRD reference:** §4.3; builds on D-009 and D-010
+
+**Context:** The PRD asks for items grouped by store, a way to check items off, edit and remove them, and "configurable" stores, and says unchecked items stay until purchased or removed. It doesn't say what happens to checked items, how stores are configured from the app, or how an item on a retired store is edited.
+
+**Decision:** The Groceries page (`/grocery`, labelled "Groceries" in the nav) lists one section per store that has items, in store name order (ignoring case). Inside a section, items still to buy come first and purchased ones follow, each in the order they were added. Checking an item off marks it `purchased` and keeps it on the list, struck through, so a mistaken tap can be undone. A "Clear purchased items" button deletes every purchased item at once and never touches unpurchased ones. Editing happens on its own page, `/grocery/edit?id=<uuid>`, which returns to the list on save. It uses a query parameter rather than an `[id]` segment. When this was built, an unknown dynamic segment made the nav's `usePathname()` block prerendering under Cache Components. The inventory change has since wrapped the nav in `<Suspense>`, so either form works now. Stores change rarely, so they are managed on a separate Settings page (`/settings`, its own nav tab) rather than on the grocery list: add a store (names unique ignoring case, per D-009) or deactivate and reactivate one. There is no rename or delete in the UI. New items can only go to an active store. An item already on a deactivated store keeps it and can still be edited there, so its form lists that store too, marked "(inactive)", but it can't be moved onto another inactive store.
+
+**Consequences:** Purchased items accumulate until cleared, so the list needs that button to stay short. A store with no items doesn't get a section, so the Settings page is where empty or inactive stores are visible. Store changes revalidate both `/settings` and `/grocery`. Settings is the place for other household preferences later. Renaming a store, or deleting an unused one, is left for later. The Playwright setup CLAUDE.md asks for with the first CRUD flow is being added on the meal planner branch, so grocery end-to-end specs follow once that merges. Until then the grocery flows are checked by hand in a browser, and the service and form rules have Vitest tests.
+
 ### D-017: Separate Supabase projects for production and for development and previews
 
 - **Date:** 2026-12-08
