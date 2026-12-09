@@ -95,22 +95,13 @@ CI (`.github/workflows/ci.yml`, D-004) runs `npm ci`, lint, format check, typech
 
 Before you call a change done, `npm run check` and `npm run build` must both pass. For UI changes, also look at the page in a browser at desktop and phone widths.
 
-## Database and migrations
+## Database, migrations and deployment
 
-- Every schema change goes through `npm run db:generate` and a committed migration in `drizzle/`. Never use `drizzle-kit push` against Supabase, and never edit the hosted schema by hand.
-- Review the generated SQL before committing. drizzle-kit can turn a rename into a drop-and-add. Each migration should be one logical change.
-- Never edit a migration that has already been applied to the hosted database. Add a new one instead.
-- Vercel doesn't run migrations. Run `npm run db:migrate` against the dev project, then against production (using its `MIGRATION_DATABASE_URL`) before deploying code that depends on the change (D-017).
-- At runtime, use the Supabase transaction pooler URL (port 6543) with `?sslmode=require`. `getDb()` keeps one connection per function instance and passes `prepare: false`, because postgres.js prepares statements by default and the transaction pooler doesn't support them (D-005).
-- For migrations, `MIGRATION_DATABASE_URL` is the session pooler (same host, port 5432). The direct `db.<ref>.supabase.co` host is IPv6-only without the IPv4 add-on.
-- `GET /api/health` runs `select 1` and reports the database status (`ok`, `not_configured`, or `error` with a code only). Use it to verify a connection locally and after a deploy.
+[DEPLOYMENT.md](DEPLOYMENT.md) covers the dev and production Supabase projects, connection strings, running migrations and deploying to Vercel. Read it before you change the schema, add a migration, add an env var or touch hosting settings. The rules that matter most while coding:
 
-## Deployment (Vercel)
-
-- The Vercel project's Framework Preset is set to Next.js in the dashboard; there is no `vercel.json`. Don't override the output directory, because Vercel handles `.next` itself. The Node version comes from `engines` in `package.json`.
-- Production and development use separate Supabase projects (D-017). Vercel Production's `DATABASE_URL` points at the production project, and Preview and Development point at the dev project. `.env.local` points at the dev project. Set `APP_TIME_ZONE` (the fallback zone for a first visit) too.
-- Run a new migration on the dev project first, then on production before deploying the code that needs it.
-- Keep the deployment private (Vercel Deployment Protection, or app-level auth) until access control is decided. The repo is public, so the deployed app must not be.
+- Every schema change goes through `npm run db:generate` and a committed migration in `drizzle/`. Never use `drizzle-kit push`, and never edit a migration that has already been applied.
+- Vercel doesn't run migrations. A change that adds one must say so, because it has to be applied to the dev and production databases before it deploys.
+- Verify a database connection with `GET /api/health`.
 
 ## Configuration and secrets
 
