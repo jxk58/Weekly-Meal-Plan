@@ -11,7 +11,7 @@ Weekly Meal Planner and Tracker: a personal-use household web app for weekly mea
 - **Requirements baseline:** [meal_planner_prd.md](meal_planner_prd.md). Read the relevant section before building a feature. Don't edit the PRD to record new decisions.
 - **Decisions log:** [DECISIONS.md](DECISIONS.md) records every decision that clarifies, changes or goes beyond the PRD (for example, how duplicate inventory names are handled). Add an entry in the same change that implements the decision. Entries are append-only: to reverse a decision, add a new entry that supersedes the old one and mark the old one `Superseded by D-NNN`. Don't rewrite or delete history.
 - **Precedence:** where the two conflict, the latest accepted entry in DECISIONS.md wins over the PRD. The tech stack in particular comes from D-001 to D-003, not from PRD §7. Check the log before relying on a PRD detail.
-- **Status:** Phase 1 scaffolding. The app shell, placeholder pages, the database client, the core tables (`src/server/db/schema.ts`, migrations in `drizzle/`) and tests are in place. The grocery list (add, edit, check off, remove, clear purchased; D-016) and store management on the Settings page is the first CRUD feature. Playwright end-to-end tests arrive with the meal planner branch (see D-016). Update this file when the structure or commands change.
+- **Status:** Phase 1 scaffolding. The app shell, placeholder pages, the database client, the core tables (`src/server/db/schema.ts`, migrations in `drizzle/`) and tests are in place. Inventory CRUD (PRD §4.2, D-015) and the grocery list (PRD §4.3, D-016: add, edit, check off, remove, clear purchased, with stores managed on the Settings page) are built; the meal planner is a placeholder. Update this file when the structure or commands change.
 
 ## Stack
 
@@ -114,7 +114,7 @@ Before you call a change done, `npm run check` and `npm run build` must both pas
 
 - Vitest with jsdom and Testing Library, for pure logic (`src/lib`), services and synchronous components.
 - Vitest can't render `async` Server Components. Keep the logic out of them, test that logic directly, and leave whole-page flows to end-to-end tests. Playwright gets added when the first CRUD flow lands.
-- DB-backed service tests run against a real Postgres (local Docker or CI service container), not mocks or SQLite. They read `TEST_DATABASE_URL` and use `it.skipIf(!testDatabaseUrl)`; CI provides a Postgres service and sets it. Import services in tests with `vi.mock("server-only", () => ({}))` and `// @vitest-environment node`.
+- DB-backed service tests run against a real Postgres (local Docker or CI service container), not mocks or SQLite. They read `TEST_DATABASE_URL` and use `it.skipIf(!testDatabaseUrl)`; CI provides a Postgres service and sets it. Test files run one at a time (`fileParallelism: false`) because they share that database. Import services in tests with `vi.mock("server-only", () => ({}))` and `// @vitest-environment node`.
 - Each PRD acceptance criterion you implement should have at least one test that covers it.
 - Bug fixes start with a failing test.
 

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
+import {Suspense} from 'react'
 
 const LINKS = [
   {href: '/', label: 'Home'},
@@ -15,13 +16,16 @@ const isActive = (pathname: string, href: string): boolean => {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
 }
 
-export const SiteNav: React.FC = () => {
-  const pathname = usePathname()
+type NavLinksProps = {
+  /** The current path, or null while it isn't known yet (no link is marked). */
+  pathname: string | null
+}
 
+const NavLinks: React.FC<NavLinksProps> = ({pathname}) => {
   return (
     <nav aria-label="Main" className="flex flex-wrap gap-1">
       {LINKS.map(({href, label}) => {
-        const active = isActive(pathname, href)
+        const active = pathname !== null && isActive(pathname, href)
         return (
           <Link
             key={href}
@@ -38,5 +42,22 @@ export const SiteNav: React.FC = () => {
         )
       })}
     </nav>
+  )
+}
+
+const ActiveNavLinks: React.FC = () => {
+  return <NavLinks pathname={usePathname()} />
+}
+
+/**
+ * The pathname of a route with a dynamic param (like `/inventory/[id]/edit`) is only known at
+ * request time, so `usePathname()` suspends while prerendering. The fallback keeps the links in
+ * the static shell and only the active marker waits for the request.
+ */
+export const SiteNav: React.FC = () => {
+  return (
+    <Suspense fallback={<NavLinks pathname={null} />}>
+      <ActiveNavLinks />
+    </Suspense>
   )
 }
