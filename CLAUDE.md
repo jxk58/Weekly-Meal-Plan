@@ -11,7 +11,7 @@ Weekly Meal Planner and Tracker: a personal-use household web app for weekly mea
 - **Requirements baseline:** [meal_planner_prd.md](meal_planner_prd.md). Read the relevant section before building a feature. Don't edit the PRD to record new decisions.
 - **Decisions log:** [DECISIONS.md](DECISIONS.md) records every decision that clarifies, changes or goes beyond the PRD (for example, how duplicate inventory names are handled). Add an entry in the same change that implements the decision. Entries are append-only: to reverse a decision, add a new entry that supersedes the old one and mark the old one `Superseded by D-NNN`. Don't rewrite or delete history.
 - **Precedence:** where the two conflict, the latest accepted entry in DECISIONS.md wins over the PRD. The tech stack in particular comes from D-001 to D-003, not from PRD §7. Check the log before relying on a PRD detail.
-- **Status:** Phase 1 scaffolding. The app shell, placeholder pages, the database client, the core tables (`src/server/db/schema.ts`, migrations in `drizzle/`) and tests are in place. Inventory CRUD (PRD §4.2, D-015) and the grocery list (PRD §4.3, D-016: add, edit, check off, remove, clear purchased, with stores managed on the Settings page) are built; the meal planner is a placeholder. Update this file when the structure or commands change.
+- **Status:** Phase 1. The app shell, the database client, the core tables (`src/server/db/schema.ts`, migrations in `drizzle/`), unit, DB-backed and Playwright tests are in place. The meal planner (PRD §4.1, D-014: add, edit and delete), inventory CRUD (PRD §4.2, D-015) and the grocery list (PRD §4.3, D-016: add, edit, check off, remove, clear purchased, with stores managed on the Settings page) are built; the dashboard is a placeholder. Update this file when the structure or commands change.
 
 ## Stack
 
@@ -39,6 +39,7 @@ The frontend/backend split lives inside one Next.js app. `src/app` and `src/comp
 src/
   app/                 # routes: page.tsx per section, layout.tsx (shared nav), api/health
     <section>/actions.ts  # Server Actions for that section (add as features land)
+    <section>/*-form.tsx  # that section's client form components
   components/          # shared React components ("use client" only where needed)
   lib/                 # pure, isomorphic code: domain constants, dates, Zod schemas
   server/              # server-only: every file starts with `import "server-only"`
@@ -47,6 +48,7 @@ src/
     db/client.ts       # lazy getDb()
     services/          # business logic: plain async functions using getDb()
 drizzle/               # generated SQL migrations (commit them)
+e2e/                   # Playwright end-to-end tests
 drizzle.config.ts
 ```
 
@@ -75,6 +77,7 @@ Tests sit next to the code they cover, as `*.test.ts` or `*.test.tsx`.
 - Use UUID primary keys (`uuid().defaultRandom()`). Every table has `createdAt`/`updatedAt` (`timestamptz`, set by the database) and enables RLS with no policies (D-011).
 - A meal slot (date + meal type) can hold several meals, listed in the order added (D-007). Inventory items with the same name are separate rows (D-008). Stores are deactivated, not deleted, and names are unique ignoring case (D-009). A grocery item needs a store but its quantity is optional (D-010).
 - Invalid input returns field errors that the form re-renders, through `useActionState`. Never save bad data silently.
+- Which form is open on a page lives in the URL (for example `/meals?week=…&edit=<id>`), and saving or deleting redirects back to the plain page (D-014).
 
 ## Commands
 
@@ -86,12 +89,13 @@ npm run lint
 npm run format         # prettier --write
 npm run typecheck      # next typegen && tsc --noEmit
 npm test               # vitest run (npm run test:watch for watch mode)
+npm run test:e2e       # Playwright: builds, starts the app on :3100 and runs e2e/ (needs E2E_DATABASE_URL)
 npm run build          # production build; catches Cache Components errors that dev may only warn about
 npm run db:generate    # drizzle-kit generate: SQL migration from schema changes
 npm run db:migrate     # apply migrations (uses MIGRATION_DATABASE_URL || DATABASE_URL)
 ```
 
-CI (`.github/workflows/ci.yml`, D-004) runs `npm ci`, lint, format check, typecheck, tests and `npm run build` on every pull request and every push to `main`. CI must pass before a PR is merged. If you change these scripts, update the workflow in the same change.
+CI (`.github/workflows/ci.yml`, D-004) runs `npm ci`, lint, format check, typecheck, tests, `npm run build` and the Playwright tests on every pull request and every push to `main`. CI must pass before a PR is merged. If you change these scripts, update the workflow in the same change.
 
 Before you call a change done, `npm run check` and `npm run build` must both pass. For UI changes, also look at the page in a browser at desktop and phone widths.
 
@@ -105,7 +109,7 @@ Before you call a change done, `npm run check` and `npm run build` must both pas
 
 ## Configuration and secrets
 
-- All env vars are read through `getEnv()` in `src/server/env.ts`, which validates them with Zod. Don't read `process.env` anywhere else. `drizzle.config.ts` is the one exception, because it runs outside Next.
+- All env vars are read through `getEnv()` in `src/server/env.ts`, which validates them with Zod. Don't read `process.env` anywhere else. `drizzle.config.ts`, `playwright.config.ts` and the `e2e/` helpers are the exceptions, because they run outside Next.
 - Never expose a secret to the browser. Don't create `NEXT_PUBLIC_*` variables for anything sensitive.
 - Local values go in `.env.local`, which is gitignored. Keep `.env.example` up to date with every variable name and placeholder values.
 - **The repo is public.** Never commit credentials, connection strings or Supabase keys, and never print them in logs or error pages.
@@ -113,7 +117,8 @@ Before you call a change done, `npm run check` and `npm run build` must both pas
 ## Testing
 
 - Vitest with jsdom and Testing Library, for pure logic (`src/lib`), services and synchronous components.
-- Vitest can't render `async` Server Components. Keep the logic out of them, test that logic directly, and leave whole-page flows to end-to-end tests. Playwright gets added when the first CRUD flow lands.
+- Vitest can't render `async` Server Components. Keep the logic out of them, test that logic directly, and leave whole-page flows to end-to-end tests.
+- End-to-end tests are Playwright specs in `e2e/` (D-013). They run against a production build on port 3100 at desktop and phone sizes, with `E2E_DATABASE_URL` pointing at a throwaway Postgres that they migrate and clear. Find elements by role and label, the way a person would. Every user-facing CRUD flow gets an e2e test.
 - DB-backed service tests run against a real Postgres (local Docker or CI service container), not mocks or SQLite. They read `TEST_DATABASE_URL` and use `it.skipIf(!testDatabaseUrl)`; CI provides a Postgres service and sets it. Test files run one at a time (`fileParallelism: false`) because they share that database. Import services in tests with `vi.mock("server-only", () => ({}))` and `// @vitest-environment node`.
 - Each PRD acceptance criterion you implement should have at least one test that covers it.
 - Bug fixes start with a failing test.

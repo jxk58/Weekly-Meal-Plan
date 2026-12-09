@@ -64,3 +64,14 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+
+      # End-to-end tests (D-013) against the build above and the same throwaway Postgres.
+      # Playwright migrates it, and each test clears the tables it uses.
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run end-to-end tests (Playwright)
+        run: npm run test:e2e
+        env:
+          E2E_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/meal_planner_test
+          NEXT_TELEMETRY_DISABLED: '1'

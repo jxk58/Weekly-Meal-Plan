@@ -31,3 +31,10 @@ npm run build
 ```
 
 DB-backed tests run when `TEST_DATABASE_URL` points at a throwaway Postgres (CI provides one) and are skipped otherwise.
+
+End-to-end tests build the app, start it on port 3100 and drive it in Chromium at desktop and phone sizes. They need their own throwaway Postgres, which they migrate and clear, so never point `E2E_DATABASE_URL` at Supabase:
+
+```bash
+npx playwright install chromium    # once
+E2E_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/meal_planner_e2e npm run test:e2e
+```

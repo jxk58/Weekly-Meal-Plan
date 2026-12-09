@@ -16,9 +16,13 @@ const fromUtc = (date: Date): IsoDate => {
   return date.toISOString().slice(0, 10)
 }
 
-/** Return the value if it is a real calendar date in `YYYY-MM-DD` form, otherwise null. */
+/**
+ * Return the value if it is a real calendar date in `YYYY-MM-DD` form, otherwise null. Only years
+ * 0001 to 9998 count: Postgres `date` has no year zero, and a week in late 9999 runs into year
+ * 10000, which doesn't fit `YYYY-MM-DD`.
+ */
 export const parseIsoDate = (value: string): IsoDate | null => {
-  if (!ISO_DATE.test(value)) return null
+  if (!ISO_DATE.test(value) || value.startsWith('0000') || value.startsWith('9999')) return null
   const date = toUtc(value)
   if (Number.isNaN(date.getTime()) || fromUtc(date) !== value) return null
   return value

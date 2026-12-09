@@ -1,4 +1,6 @@
 .next/
+test-results/
+playwright-report/
 node_modules/
 drizzle/meta/
 package-lock.json
