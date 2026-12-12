@@ -1,6 +1,9 @@
 import Link from 'next/link'
+import {Suspense} from 'react'
 
 import {Card, Empty} from '@/components/card'
+
+import {ExpiringSoonItems} from './expiring-soon-card'
 
 const DashboardPage: React.FC = () => {
   return (
@@ -14,9 +17,12 @@ const DashboardPage: React.FC = () => {
       </Card>
 
       <Card title="Expiring soon">
-        <Empty>
-          Nothing expiring soon. <Link href="/inventory">View inventory</Link>
-        </Empty>
+        <Suspense fallback={<Empty>Loading…</Empty>}>
+          <ExpiringSoonItems />
+        </Suspense>
+        <p className="mt-2 text-sm">
+          <Link href="/inventory">View inventory</Link>
+        </p>
       </Card>
 
       <Card title="Grocery list">

@@ -1,7 +1,10 @@
 import {render, screen} from '@testing-library/react'
-import {describe, expect, it} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 
 import DashboardPage from './page'
+
+// The card's items load from the database inside <Suspense>; expiring-soon-list.test covers them.
+vi.mock('./expiring-soon-card', () => ({ExpiringSoonItems: () => null}))
 
 describe('DashboardPage', () => {
   it('links to each section', () => {

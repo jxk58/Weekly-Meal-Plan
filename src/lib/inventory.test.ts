@@ -5,12 +5,20 @@ import {
   expirationLabel,
   expirationStatus,
   formatQuantity,
+  type AlertFields,
+  fridgeAgeLabel,
   groupByLocation,
+  inLocationSince,
+  inventoryAlert,
   type InventoryFormValues,
+  isThawed,
   inventoryHref,
   parseInventoryForm,
   parseInventoryView,
+  isLongInFridge,
+  itemsNeedingAttention,
   readInventoryForm,
+  statusLabel,
   toInventoryFormValues,
 } from './inventory'
 
@@ -242,5 +250,109 @@ describe('parseInventoryForm dates', () => {
     const errors = errorsFor({dateAdded: '0000-01-01', expirationDate: '3000-01-01'})
     expect(errors.dateAdded).toHaveLength(1)
     expect(errors.expirationDate).toHaveLength(1)
+  })
+})
+
+const stored = (overrides: Partial<AlertFields> = {}): AlertFields => ({
+  location: 'fridge',
+  dateAdded: '2026-11-24',
+  expirationDate: null,
+  locationChangedOn: null,
+  previousLocation: null,
+  ...overrides,
+})
+
+describe('inLocationSince', () => {
+  it('is the date added until the item moves', () => {
+    expect(inLocationSince(stored())).toBe('2026-11-24')
+    expect(inLocationSince(stored({locationChangedOn: '2026-12-01'}))).toBe('2026-12-01')
+  })
+
+  it('uses a date added that is later than the move', () => {
+    expect(inLocationSince(stored({locationChangedOn: '2026-11-01'}))).toBe('2026-11-24')
+  })
+})
+
+describe('isLongInFridge (D-020)', () => {
+  it('flags an undated fridge item after 14 days, not 13', () => {
+    expect(isLongInFridge(stored(), TODAY)).toBe(true) // 14 days
+    expect(isLongInFridge(stored({dateAdded: '2026-11-25'}), TODAY)).toBe(false) // 13 days
+  })
+
+  it('ignores items with an expiration date or outside the fridge', () => {
+    expect(isLongInFridge(stored({expirationDate: '2027-01-01'}), TODAY)).toBe(false)
+    expect(isLongInFridge(stored({location: 'freezer'}), TODAY)).toBe(false)
+    expect(isLongInFridge(stored({location: 'pantry'}), TODAY)).toBe(false)
+  })
+
+  it('counts from the day the item moved into the fridge', () => {
+    expect(isLongInFridge(stored({locationChangedOn: '2026-12-01'}), TODAY)).toBe(false)
+  })
+})
+
+describe('items moved from the freezer to the fridge (D-020)', () => {
+  const thawed = (movedOn: string) =>
+    stored({dateAdded: '2026-10-01', locationChangedOn: movedOn, previousLocation: 'freezer'})
+
+  it('warns after 7 days instead of 14', () => {
+    expect(isLongInFridge(thawed('2026-12-01'), TODAY)).toBe(true) // 7 days
+    expect(isLongInFridge(thawed('2026-12-02'), TODAY)).toBe(false) // 6 days
+    expect(fridgeAgeLabel(thawed('2026-12-01'), TODAY)).toBe(
+      'Out of the freezer 7 days, no expiration date',
+    )
+  })
+
+  it('keeps 14 days for items that came from elsewhere or were added again after the move', () => {
+    const fromPantry = stored({
+      dateAdded: '2026-10-01',
+      locationChangedOn: '2026-12-01',
+      previousLocation: 'pantry',
+    })
+    expect(isThawed(fromPantry)).toBe(false)
+    expect(isLongInFridge(fromPantry, TODAY)).toBe(false)
+    const readded = stored({
+      dateAdded: '2026-12-01',
+      locationChangedOn: '2026-11-01',
+      previousLocation: 'freezer',
+    })
+    expect(isThawed(readded)).toBe(false)
+    expect(isLongInFridge(readded, TODAY)).toBe(false)
+  })
+})
+
+describe('inventoryAlert and statusLabel', () => {
+  it('prefers the expiration status and falls back to the fridge age', () => {
+    expect(inventoryAlert(stored({expirationDate: '2026-12-07'}), TODAY)).toBe('expired')
+    expect(inventoryAlert(stored({expirationDate: '2026-12-10'}), TODAY)).toBe('expiring')
+    expect(inventoryAlert(stored(), TODAY)).toBe('longInFridge')
+    expect(inventoryAlert(stored({dateAdded: TODAY}), TODAY)).toBeNull()
+  })
+
+  it('labels a long-in-fridge item with its age', () => {
+    expect(fridgeAgeLabel(stored(), TODAY)).toBe('In the fridge 14 days, no expiration date')
+    expect(statusLabel(stored(), TODAY)).toBe('In the fridge 14 days, no expiration date')
+    expect(statusLabel(stored({dateAdded: TODAY}), TODAY)).toBe('No expiration date')
+    expect(statusLabel(stored({expirationDate: '2026-12-09'}), TODAY)).toBe('Expires tomorrow')
+  })
+})
+
+describe('itemsNeedingAttention', () => {
+  it('keeps flagged items, expired first, then expiring, then longest in the fridge', () => {
+    const items = [
+      {name: 'fresh', ...stored({expirationDate: '2026-12-20'})},
+      {name: 'soup', ...stored({dateAdded: '2026-11-20'})},
+      {name: 'yogurt', ...stored({expirationDate: '2026-12-10'})},
+      {name: 'Butter', ...stored({expirationDate: '2026-12-01'})},
+      {name: 'apple', ...stored({expirationDate: '2026-12-01'})},
+      {name: 'rice', ...stored()},
+      {name: 'pickles', ...stored({dateAdded: '2026-12-01'})},
+    ]
+    expect(itemsNeedingAttention(items, TODAY).map((item) => item.name)).toEqual([
+      'apple',
+      'Butter',
+      'yogurt',
+      'soup',
+      'rice',
+    ])
   })
 })
