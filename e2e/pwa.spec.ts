@@ -37,23 +37,28 @@ test('serves a manifest that opens the app full screen, with icons that load', a
 test('links the manifest, the home screen icon and the iOS full screen tags', async ({page}) => {
   await page.goto('/')
   const head = page.locator('head')
-  await expect(head.locator('link[rel="manifest"]')).toHaveAttribute(
+  // After hydration Next can add the metadata tags to <head> a second time (the server HTML has
+  // them once), which made this test flaky once the dashboard streamed data. Check the first.
+  await expect(head.locator('link[rel="manifest"]').first()).toHaveAttribute(
     'href',
     '/manifest.webmanifest',
   )
-  await expect(head.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('sizes', '180x180')
-  await expect(head.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute(
+  await expect(head.locator('link[rel="apple-touch-icon"]').first()).toHaveAttribute(
+    'sizes',
+    '180x180',
+  )
+  await expect(head.locator('meta[name="apple-mobile-web-app-capable"]').first()).toHaveAttribute(
     'content',
     'yes',
   )
-  await expect(head.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute(
+  await expect(head.locator('meta[name="apple-mobile-web-app-title"]').first()).toHaveAttribute(
     'content',
     'Meals',
   )
   await expect(head.locator('meta[name="theme-color"]')).toHaveCount(2)
 
   const appleIcon = await page.request.get(
-    (await head.locator('link[rel="apple-touch-icon"]').getAttribute('href'))!,
+    (await head.locator('link[rel="apple-touch-icon"]').first().getAttribute('href'))!,
   )
   expect(appleIcon.ok()).toBe(true)
 })

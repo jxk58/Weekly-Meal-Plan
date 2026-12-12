@@ -10,6 +10,13 @@ import {
   deleteInventoryItem,
   updateInventoryItem,
 } from '@/server/services/inventory'
+import {getToday} from '@/server/time'
+
+/** The dashboard's "Expiring soon" card shows inventory too. */
+const revalidateInventory = (): void => {
+  revalidatePath('/inventory')
+  revalidatePath('/')
+}
 
 export const createInventoryItemAction = async (
   previous: InventoryFormState,
@@ -21,7 +28,7 @@ export const createInventoryItemAction = async (
   if (!parsed.success) return {values, errors: parsed.errors, attempt}
 
   await createInventoryItem(parsed.data)
-  revalidatePath('/inventory')
+  revalidateInventory()
   redirect('/inventory')
 }
 
@@ -36,11 +43,11 @@ export const updateInventoryItemAction = async (
   const parsed = parseInventoryForm(values)
   if (!parsed.success) return {values, errors: parsed.errors, attempt}
 
-  const updated = await updateInventoryItem(id, parsed.data)
+  const updated = await updateInventoryItem(id, parsed.data, await getToday())
   if (!updated) {
     return {values, attempt, message: 'This item no longer exists. It may have been removed.'}
   }
-  revalidatePath('/inventory')
+  revalidateInventory()
   redirect('/inventory')
 }
 
@@ -50,5 +57,5 @@ export const deleteInventoryItemAction = async (formData: FormData): Promise<voi
   const parsed = deleteSchema.safeParse({id: formData.get('id')})
   // Deleting an item that is already gone is not an error: the list just refreshes.
   if (parsed.success) await deleteInventoryItem(parsed.data.id)
-  revalidatePath('/inventory')
+  revalidateInventory()
 }

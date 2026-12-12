@@ -15,6 +15,13 @@
       "when": 1796712745548,
       "tag": "0001_seed_stores",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797059725546,
+      "tag": "0002_add_inventory_location_changed_on",
+      "breakpoints": true
     }
   ]
 }

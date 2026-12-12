@@ -1,9 +1,15 @@
 import 'server-only'
 
-import {asc, eq, sql} from 'drizzle-orm'
+import {and, asc, eq, isNull, lte, or, sql} from 'drizzle-orm'
 import {z} from 'zod'
 
-import type {InventoryItemInput, InventoryView} from '@/lib/inventory'
+import {addDays, type IsoDate} from '@/lib/dates'
+import {
+  EXPIRING_SOON_DAYS,
+  type InventoryItemInput,
+  type InventoryView,
+  itemsNeedingAttention,
+} from '@/lib/inventory'
 import {getDb} from '@/server/db/client'
 import {type InventoryItem, inventoryItems} from '@/server/db/schema'
 
@@ -26,6 +32,26 @@ export const listInventoryItems = async ({
     .orderBy(...order, asc(t.createdAt), asc(t.id))
 }
 
+/**
+ * Items for the dashboard's "Expiring soon" card (PRD §4.4): expired, expiring within
+ * `EXPIRING_SOON_DAYS`, or in the fridge without an expiration date for two weeks or more
+ * (D-020). The query narrows the rows; `itemsNeedingAttention` applies the same rules as the
+ * inventory list and sorts them.
+ */
+export const listItemsNeedingAttention = async (today: IsoDate): Promise<InventoryItem[]> => {
+  const t = inventoryItems
+  const candidates = await getDb()
+    .select()
+    .from(t)
+    .where(
+      or(
+        lte(t.expirationDate, addDays(today, EXPIRING_SOON_DAYS)),
+        and(eq(t.location, 'fridge'), isNull(t.expirationDate)),
+      ),
+    )
+  return itemsNeedingAttention(candidates, today)
+}
+
 /** Ids come from URLs and forms. Anything that isn't a UUID can't match a row. */
 const isItemId = (id: string): boolean => z.uuid().safeParse(id).success
 
@@ -42,15 +68,24 @@ export const createInventoryItem = async (input: InventoryItemInput): Promise<In
   return item!
 }
 
-/** Replace an item's fields. Returns null when the item no longer exists. */
+/**
+ * Replace an item's fields. Moving it to another location records `today` as the day it moved,
+ * which restarts the fridge clock (D-020). Returns null when the item no longer exists.
+ */
 export const updateInventoryItem = async (
   id: string,
   input: InventoryItemInput,
+  today: IsoDate,
 ): Promise<InventoryItem | null> => {
   if (!isItemId(id)) return null
+  const t = inventoryItems
   const [item] = await getDb()
-    .update(inventoryItems)
-    .set(input)
+    .update(t)
+    .set({
+      ...input,
+      locationChangedOn: sql`case when ${t.location} = ${input.location}::storage_location
+        then ${t.locationChangedOn} else ${today}::date end`,
+    })
     .where(eq(inventoryItems.id, id))
     .returning()
   return item ?? null

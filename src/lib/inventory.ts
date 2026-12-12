@@ -10,6 +10,12 @@ import {STORAGE_LOCATIONS, type StorageLocation} from '@/lib/domain'
 /** Items expiring within this many days of today count as "expiring soon" (D-015). */
 export const EXPIRING_SOON_DAYS = 3
 
+/**
+ * Fridge items without an expiration date get a warning once they have been in the fridge this
+ * many days (D-020).
+ */
+export const FRIDGE_WARNING_DAYS = 14
+
 export const NAME_MAX_LENGTH = 200
 export const UNIT_MAX_LENGTH = 50
 
@@ -169,6 +175,83 @@ export const expirationLabel = (expirationDate: IsoDate | null, today: IsoDate):
   if (days === 1) return 'Expires tomorrow'
   if (days <= EXPIRING_SOON_DAYS) return `Expires in ${days} days`
   return `Expires ${shortDate(expirationDate, today)}`
+}
+
+/** The fields that decide whether an item needs attention. */
+export type AlertFields = {
+  location: StorageLocation
+  dateAdded: IsoDate
+  expirationDate: IsoDate | null
+  locationChangedOn: IsoDate | null
+}
+
+/**
+ * The day the item arrived where it is now: the day it last moved there, or the date added if it
+ * never moved. A date added later than the move wins, so editing the date added still resets it.
+ */
+export const inLocationSince = ({dateAdded, locationChangedOn}: AlertFields): IsoDate => {
+  return locationChangedOn !== null && locationChangedOn > dateAdded ? locationChangedOn : dateAdded
+}
+
+/** Whole days the item has been in its current location. */
+export const daysInLocation = (item: AlertFields, today: IsoDate): number => {
+  return daysBetween(inLocationSince(item), today)
+}
+
+/** A fridge item with no expiration date that has been there `FRIDGE_WARNING_DAYS` or more. */
+export const isLongInFridge = (item: AlertFields, today: IsoDate): boolean => {
+  return (
+    item.location === 'fridge' &&
+    item.expirationDate === null &&
+    daysInLocation(item, today) >= FRIDGE_WARNING_DAYS
+  )
+}
+
+export const fridgeAgeLabel = (item: AlertFields, today: IsoDate): string => {
+  return `In the fridge ${daysInLocation(item, today)} days, no expiration date`
+}
+
+export type InventoryAlert = 'expired' | 'expiring' | 'longInFridge'
+
+/** Why an item needs attention, if it does: the inventory list and dashboard share this. */
+export const inventoryAlert = (item: AlertFields, today: IsoDate): InventoryAlert | null => {
+  const status = expirationStatus(item.expirationDate, today)
+  if (status === 'expired' || status === 'expiring') return status
+  return isLongInFridge(item, today) ? 'longInFridge' : null
+}
+
+/** The label to show next to an item: its fridge age when that's the warning, else expiration. */
+export const statusLabel = (item: AlertFields, today: IsoDate): string => {
+  return isLongInFridge(item, today)
+    ? fridgeAgeLabel(item, today)
+    : expirationLabel(item.expirationDate, today)
+}
+
+const ALERT_ORDER: Record<InventoryAlert, number> = {expired: 0, expiring: 1, longInFridge: 2}
+
+/**
+ * Items that need attention, most urgent first: expired, then expiring soon (each by expiration
+ * date), then long in the fridge (longest first). Ties go by name, ignoring case.
+ */
+export const itemsNeedingAttention = <T extends AlertFields & {name: string}>(
+  items: T[],
+  today: IsoDate,
+): T[] => {
+  const flagged = items.flatMap((item) => {
+    const alert = inventoryAlert(item, today)
+    return alert ? [{item, alert}] : []
+  })
+  const sortKey = ({item, alert}: {item: T; alert: InventoryAlert}): string => {
+    return alert === 'longInFridge' ? inLocationSince(item) : item.expirationDate!
+  }
+  return flagged
+    .sort(
+      (a, b) =>
+        ALERT_ORDER[a.alert] - ALERT_ORDER[b.alert] ||
+        sortKey(a).localeCompare(sortKey(b)) ||
+        a.item.name.toLowerCase().localeCompare(b.item.name.toLowerCase()),
+    )
+    .map(({item}) => item)
 }
 
 export const formatDateAdded = (dateAdded: IsoDate, today: IsoDate): string => {

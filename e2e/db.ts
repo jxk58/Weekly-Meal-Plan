@@ -16,3 +16,5 @@ export const migrateDatabase = () =>
   withDatabase((sql) => migrate(drizzle(sql), {migrationsFolder: 'drizzle'}))
 
 export const clearMeals = () => withDatabase((sql) => sql`delete from meal_plan_entries`)
+
+export const clearInventory = () => withDatabase((sql) => sql`delete from inventory_items`)

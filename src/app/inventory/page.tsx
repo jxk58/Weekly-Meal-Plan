@@ -3,16 +3,17 @@ import Link from 'next/link'
 import {Suspense} from 'react'
 
 import {Card, Empty} from '@/components/card'
+import {ItemStatus} from '@/components/item-status'
 import {labelFor, STORAGE_LOCATIONS} from '@/lib/domain'
 import {
-  expirationLabel,
-  expirationStatus,
   formatDateAdded,
   formatQuantity,
   groupByLocation,
+  inventoryAlert,
   type InventoryView,
   inventoryHref,
   parseInventoryView,
+  statusLabel,
 } from '@/lib/inventory'
 import type {InventoryItem} from '@/server/db/schema'
 import {listInventoryItems} from '@/server/services/inventory'
@@ -70,21 +71,14 @@ const ViewControls: React.FC<ViewControlsProps> = ({view}) => {
   )
 }
 
-const STATUS_CLASS = {
-  expired: 'font-semibold text-danger',
-  expiring: 'font-semibold text-warning',
-  fresh: 'text-muted',
-  none: 'text-muted',
-} as const
-
 type InventoryRowProps = {item: InventoryItem; today: string}
 
 const InventoryRow: React.FC<InventoryRowProps> = ({item, today}) => {
-  const status = expirationStatus(item.expirationDate, today)
+  const alert = inventoryAlert(item, today)
   const amount = [formatQuantity(item.quantity), item.unit].filter(Boolean).join(' ')
   return (
     <li
-      data-status={status}
+      data-alert={alert ?? undefined}
       className="flex flex-col gap-1 py-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
     >
       <div className="min-w-0">
@@ -92,10 +86,7 @@ const InventoryRow: React.FC<InventoryRowProps> = ({item, today}) => {
           {item.name} <span className="font-normal text-muted">· {amount}</span>
         </p>
         <p className="text-sm">
-          <span className={STATUS_CLASS[status]}>
-            {status === 'expired' || status === 'expiring' ? '⚠ ' : null}
-            {expirationLabel(item.expirationDate, today)}
-          </span>
+          <ItemStatus alert={alert} label={statusLabel(item, today)} />
           <span className="text-muted"> · {formatDateAdded(item.dateAdded, today)}</span>
         </p>
       </div>
