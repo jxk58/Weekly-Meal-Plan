@@ -11,7 +11,7 @@ Weekly Meal Planner and Tracker: a personal-use household web app for weekly mea
 - **Requirements baseline:** [meal_planner_prd.md](meal_planner_prd.md). Read the relevant section before building a feature. Don't edit the PRD to record new decisions.
 - **Decisions log:** [DECISIONS.md](DECISIONS.md) records every decision that clarifies, changes or goes beyond the PRD (for example, how duplicate inventory names are handled). Add an entry in the same change that implements the decision. Entries are append-only: to reverse a decision, add a new entry that supersedes the old one and mark the old one `Superseded by D-NNN`. Don't rewrite or delete history.
 - **Precedence:** where the two conflict, the latest accepted entry in DECISIONS.md wins over the PRD. The tech stack in particular comes from D-001 to D-003, not from PRD §7. Check the log before relying on a PRD detail.
-- **Status:** Phase 1. The app shell, the database client, the core tables (`src/server/db/schema.ts`, migrations in `drizzle/`), unit, DB-backed and Playwright tests are in place. The meal planner (PRD §4.1, D-014: add, edit and delete), inventory CRUD (PRD §4.2, D-015) and the grocery list (PRD §4.3, D-016: add, edit, check off, remove, clear purchased, with stores managed on the Settings page) are built; the dashboard is a placeholder. Update this file when the structure or commands change.
+- **Status:** Phase 1. The app shell, the database client, the core tables (`src/server/db/schema.ts`, migrations in `drizzle/`), unit, DB-backed and Playwright tests are in place. The meal planner (PRD §4.1, D-014: add, edit and delete), inventory CRUD (PRD §4.2, D-015) and the grocery list (PRD §4.3, D-016: add, edit, check off, remove, clear purchased, with stores managed on the Settings page) are built; the dashboard is a placeholder. The site is an installable PWA (D-019: `src/app/manifest.ts`, icons in `src/app` and `public/icons`, and `public/sw.js`, which caches only an offline page). Update this file when the structure or commands change.
 
 ## Stack
 
@@ -47,6 +47,7 @@ src/
     db/schema.ts       # Drizzle tables/enums (relative imports only: drizzle-kit reads it)
     db/client.ts       # lazy getDb()
     services/          # business logic: plain async functions using getDb()
+public/                # static files: sw.js (service worker), offline.html, icons/ (PWA icons)
 drizzle/               # generated SQL migrations (commit them)
 e2e/                   # Playwright end-to-end tests
 drizzle.config.ts
@@ -77,6 +78,7 @@ Tests sit next to the code they cover, as `*.test.ts` or `*.test.tsx`.
 - Use UUID primary keys (`uuid().defaultRandom()`). Every table has `createdAt`/`updatedAt` (`timestamptz`, set by the database) and enables RLS with no policies (D-011).
 - A meal slot (date + meal type) can hold several meals, listed in the order added (D-007). Inventory items with the same name are separate rows (D-008). Stores are deactivated, not deleted, and names are unique ignoring case (D-009). A grocery item needs a store but its quantity is optional (D-010).
 - Invalid input returns field errors that the form re-renders, through `useActionState`. Never save bad data silently.
+- The service worker (`public/sw.js`, D-019) must never cache pages, RSC payloads or data, because the data is live and shared. Every page must stay reachable from the nav, since the installed app has no back button.
 - Which form is open on a page lives in the URL (for example `/meals?week=…&edit=<id>`), and saving or deleting redirects back to the plain page (D-014).
 
 ## Commands
