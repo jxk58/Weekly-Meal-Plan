@@ -1,19 +1,33 @@
 import type {Metadata, Viewport} from 'next'
 import Link from 'next/link'
 
+import {ServiceWorkerRegistration} from '@/components/service-worker-registration'
 import {SiteNav} from '@/components/site-nav'
 import {TimezoneCookie} from '@/components/timezone-cookie'
+import {APP_COLORS, APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME} from '@/lib/app'
 
 import './globals.css'
 
+// The manifest link and the icon links come from app/manifest.ts and the icon files in app/.
 export const metadata: Metadata = {
-  title: {default: 'Meal Planner', template: '%s · Meal Planner'},
-  description: 'Weekly meal planning, food inventory and grocery lists.',
+  applicationName: APP_NAME,
+  title: {default: APP_NAME, template: `%s · ${APP_NAME}`},
+  description: APP_DESCRIPTION,
+  // Added to an iPhone's home screen, the app opens full screen under this name (D-019).
+  appleWebApp: {capable: true, title: APP_SHORT_NAME, statusBarStyle: 'default'},
+  // Next emits only the standard `mobile-web-app-capable`; older iOS versions read this one.
+  other: {'apple-mobile-web-app-capable': 'yes'},
+  // Keep iOS from turning quantities and dates into phone number links.
+  formatDetection: {telephone: false, date: false, address: false, email: false},
 }
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  themeColor: [
+    {media: '(prefers-color-scheme: light)', color: APP_COLORS.light.surface},
+    {media: '(prefers-color-scheme: dark)', color: APP_COLORS.dark.surface},
+  ],
 }
 
 const RootLayout: React.FC<LayoutProps<'/'>> = ({children}) => {
@@ -28,6 +42,7 @@ const RootLayout: React.FC<LayoutProps<'/'>> = ({children}) => {
         </header>
         <main className="mx-auto max-w-5xl p-4">{children}</main>
         <TimezoneCookie />
+        <ServiceWorkerRegistration />
       </body>
     </html>
   )
