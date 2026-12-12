@@ -19,7 +19,7 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1797059725546,
+      "when": 1797067558624,
       "tag": "0002_add_inventory_location_changed_on",
       "breakpoints": true
     }

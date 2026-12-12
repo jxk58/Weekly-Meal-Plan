@@ -11,6 +11,7 @@ import {
   inLocationSince,
   inventoryAlert,
   type InventoryFormValues,
+  isThawed,
   inventoryHref,
   parseInventoryForm,
   parseInventoryView,
@@ -257,6 +258,7 @@ const stored = (overrides: Partial<AlertFields> = {}): AlertFields => ({
   dateAdded: '2026-11-24',
   expirationDate: null,
   locationChangedOn: null,
+  previousLocation: null,
   ...overrides,
 })
 
@@ -285,6 +287,36 @@ describe('isLongInFridge (D-020)', () => {
 
   it('counts from the day the item moved into the fridge', () => {
     expect(isLongInFridge(stored({locationChangedOn: '2026-12-01'}), TODAY)).toBe(false)
+  })
+})
+
+describe('items moved from the freezer to the fridge (D-020)', () => {
+  const thawed = (movedOn: string) =>
+    stored({dateAdded: '2026-10-01', locationChangedOn: movedOn, previousLocation: 'freezer'})
+
+  it('warns after 7 days instead of 14', () => {
+    expect(isLongInFridge(thawed('2026-12-01'), TODAY)).toBe(true) // 7 days
+    expect(isLongInFridge(thawed('2026-12-02'), TODAY)).toBe(false) // 6 days
+    expect(fridgeAgeLabel(thawed('2026-12-01'), TODAY)).toBe(
+      'Out of the freezer 7 days, no expiration date',
+    )
+  })
+
+  it('keeps 14 days for items that came from elsewhere or were added again after the move', () => {
+    const fromPantry = stored({
+      dateAdded: '2026-10-01',
+      locationChangedOn: '2026-12-01',
+      previousLocation: 'pantry',
+    })
+    expect(isThawed(fromPantry)).toBe(false)
+    expect(isLongInFridge(fromPantry, TODAY)).toBe(false)
+    const readded = stored({
+      dateAdded: '2026-12-01',
+      locationChangedOn: '2026-11-01',
+      previousLocation: 'freezer',
+    })
+    expect(isThawed(readded)).toBe(false)
+    expect(isLongInFridge(readded, TODAY)).toBe(false)
   })
 })
 

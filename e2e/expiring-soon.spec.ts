@@ -58,7 +58,7 @@ test('the inventory list warns about undated items in the fridge for two weeks',
   await expect(inventoryRow(page, 'Frozen chili')).toContainText('No expiration date')
 })
 
-test('moving an item into the fridge starts its fridge clock that day', async ({page}) => {
+test('moving an item from the freezer starts its fridge clock that day', async ({page}) => {
   await page.goto('/inventory')
   await page.getByRole('link', {name: 'Edit Frozen chili'}).click()
   await expect(page.getByRole('heading', {name: 'Edit inventory item'})).toBeVisible()
@@ -72,6 +72,25 @@ test('moving an item into the fridge starts its fridge clock that day', async ({
 
   await page.goto('/')
   await expect(expiringList(page)).not.toContainText('Frozen chili')
+})
+
+test('an item out of the freezer for a week gets a warning', async ({page}) => {
+  await withDatabase(
+    (sql) => sql`insert into inventory_items
+      (name, quantity, location, date_added, location_changed_on, previous_location)
+      values ('Thawed chicken', 1, 'fridge', ${today(-30)}, ${today(-8)}, 'freezer')`,
+  )
+  await page.goto('/inventory')
+  await expect(inventoryRow(page, 'Thawed chicken')).toContainText(
+    'Out of the freezer 8 days, no expiration date',
+  )
+  await page.goto('/')
+  await expect(expiringList(page).getByRole('listitem')).toHaveText([
+    /Old cream/,
+    /Yogurt/,
+    /Leftover soup/,
+    /Thawed chicken.*Out of the freezer 8 days/,
+  ])
 })
 
 test('moving an item out of the fridge clears its warning', async ({page}) => {

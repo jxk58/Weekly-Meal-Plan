@@ -137,19 +137,28 @@ describe.skipIf(!testDatabaseUrl)('inventory service', () => {
   it('records the day an item moves to another location, and only then (D-020)', async () => {
     const created = await service.createInventoryItem(item({dateAdded: '2026-11-01'}))
     expect(created.locationChangedOn).toBeNull()
+    expect(created.previousLocation).toBeNull()
 
     const sameLocation = await service.updateInventoryItem(created.id, item({quantity: '2'}), TODAY)
     expect(sameLocation!.locationChangedOn).toBeNull()
+    expect(sameLocation!.previousLocation).toBeNull()
 
     const moved = await service.updateInventoryItem(
       created.id,
       item({location: 'freezer'}),
       '2026-12-01',
     )
-    expect(moved!.locationChangedOn).toBe('2026-12-01')
+    expect(moved).toMatchObject({locationChangedOn: '2026-12-01', previousLocation: 'fridge'})
+
+    const edited = await service.updateInventoryItem(
+      created.id,
+      item({location: 'freezer', quantity: '3'}),
+      '2026-12-05',
+    )
+    expect(edited).toMatchObject({locationChangedOn: '2026-12-01', previousLocation: 'fridge'})
 
     const movedBack = await service.updateInventoryItem(created.id, item(), TODAY)
-    expect(movedBack!.locationChangedOn).toBe(TODAY)
+    expect(movedBack).toMatchObject({locationChangedOn: TODAY, previousLocation: 'freezer'})
   })
 
   describe('listItemsNeedingAttention', () => {
@@ -176,13 +185,15 @@ describe.skipIf(!testDatabaseUrl)('inventory service', () => {
       expect(names(rows)).toEqual(['Old cream', 'Yogurt', 'Leftover soup'])
     })
 
-    it('restarts the fridge clock when an item moves into the fridge', async () => {
+    it('restarts the fridge clock when an item moves in from the freezer, and warns at a week', async () => {
       const soup = await service.createInventoryItem(
         item({name: 'Soup', location: 'freezer', expirationDate: null, dateAdded: '2026-10-01'}),
       )
       await service.updateInventoryItem(soup.id, item({name: 'Soup', expirationDate: null}), TODAY)
       expect(await service.listItemsNeedingAttention(TODAY)).toEqual([])
-      expect(names(await service.listItemsNeedingAttention('2026-12-26'))).toEqual(['Soup'])
+      // Out of the freezer, it gets a warning after a week rather than two.
+      expect(await service.listItemsNeedingAttention('2026-12-18')).toEqual([])
+      expect(names(await service.listItemsNeedingAttention('2026-12-19'))).toEqual(['Soup'])
     })
   })
 })

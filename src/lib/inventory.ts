@@ -16,6 +16,9 @@ export const EXPIRING_SOON_DAYS = 3
  */
 export const FRIDGE_WARNING_DAYS = 14
 
+/** The same warning, sooner, for items that moved into the fridge from the freezer (D-020). */
+export const THAWED_WARNING_DAYS = 7
+
 export const NAME_MAX_LENGTH = 200
 export const UNIT_MAX_LENGTH = 50
 
@@ -183,6 +186,7 @@ export type AlertFields = {
   dateAdded: IsoDate
   expirationDate: IsoDate | null
   locationChangedOn: IsoDate | null
+  previousLocation: StorageLocation | null
 }
 
 /**
@@ -198,17 +202,38 @@ export const daysInLocation = (item: AlertFields, today: IsoDate): number => {
   return daysBetween(inLocationSince(item), today)
 }
 
-/** A fridge item with no expiration date that has been there `FRIDGE_WARNING_DAYS` or more. */
+/**
+ * In the fridge because it moved there from the freezer. A date added on or after the move means
+ * the item was recorded again, so it counts as a fresh fridge item.
+ */
+export const isThawed = (item: AlertFields): boolean => {
+  return (
+    item.location === 'fridge' &&
+    item.previousLocation === 'freezer' &&
+    item.locationChangedOn !== null &&
+    item.locationChangedOn > item.dateAdded
+  )
+}
+
+/** Days in the fridge before an undated item gets a warning: a week if thawed, else two. */
+export const fridgeWarningDays = (item: AlertFields): number => {
+  return isThawed(item) ? THAWED_WARNING_DAYS : FRIDGE_WARNING_DAYS
+}
+
+/** A fridge item with no expiration date that has been there `fridgeWarningDays` or more. */
 export const isLongInFridge = (item: AlertFields, today: IsoDate): boolean => {
   return (
     item.location === 'fridge' &&
     item.expirationDate === null &&
-    daysInLocation(item, today) >= FRIDGE_WARNING_DAYS
+    daysInLocation(item, today) >= fridgeWarningDays(item)
   )
 }
 
 export const fridgeAgeLabel = (item: AlertFields, today: IsoDate): string => {
-  return `In the fridge ${daysInLocation(item, today)} days, no expiration date`
+  const days = daysInLocation(item, today)
+  return isThawed(item)
+    ? `Out of the freezer ${days} days, no expiration date`
+    : `In the fridge ${days} days, no expiration date`
 }
 
 export type InventoryAlert = 'expired' | 'expiring' | 'longInFridge'

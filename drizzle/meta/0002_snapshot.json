@@ -1,5 +1,5 @@
 {
-  "id": "ad658113-ee8c-4884-bffd-33d2f386504f",
+  "id": "336de5e6-b75f-4c44-a4f0-d129f52826e9",
   "prevId": "5f3f6707-6c51-4e5a-80fc-4e5569247be3",
   "version": "7",
   "dialect": "postgresql",
@@ -165,6 +165,13 @@
         "location_changed_on": {
           "name": "location_changed_on",
           "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "previous_location": {
+          "name": "previous_location",
+          "type": "storage_location",
+          "typeSchema": "public",
           "primaryKey": false,
           "notNull": false
         },

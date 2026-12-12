@@ -73,7 +73,7 @@ Tests sit next to the code they cover, as `*.test.ts` or `*.test.tsx`.
   - Timestamps are `timestamptz`, stored in UTC.
   - Weeks run Monday to Sunday.
 - Quantities are non-negative decimals (`numeric`, not float). Units are free text for now.
-- An inventory item's expiration date is optional. Items without one are valid and sort last. Undated fridge items get a warning after 14 days in the fridge, counted from the later of `dateAdded` and `locationChangedOn`, which updates set when the location changes (D-020).
+- An inventory item's expiration date is optional. Items without one are valid and sort last. Undated fridge items get a warning after 14 days in the fridge, or 7 if they came from the freezer, counted from the later of `dateAdded` and `locationChangedOn`. Updates set `locationChangedOn` and `previousLocation` when the location changes (D-020).
 - Stores are rows in a `stores` table (seeded with Costco and Trader Joe's by migration `0001_seed_stores`), not hard-coded strings.
 - Use UUID primary keys (`uuid().defaultRandom()`). Every table has `createdAt`/`updatedAt` (`timestamptz`, set by the database) and enables RLS with no policies (D-011).
 - A meal slot (date + meal type) can hold several meals, listed in the order added (D-007). Inventory items with the same name are separate rows (D-008). Stores are deactivated, not deleted, and names are unique ignoring case (D-009). A grocery item needs a store but its quantity is optional (D-010).

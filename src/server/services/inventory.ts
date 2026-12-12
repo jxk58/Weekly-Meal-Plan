@@ -34,8 +34,8 @@ export const listInventoryItems = async ({
 
 /**
  * Items for the dashboard's "Expiring soon" card (PRD §4.4): expired, expiring within
- * `EXPIRING_SOON_DAYS`, or in the fridge without an expiration date for two weeks or more
- * (D-020). The query narrows the rows; `itemsNeedingAttention` applies the same rules as the
+ * `EXPIRING_SOON_DAYS`, or in the fridge without an expiration date for two weeks, or one week
+ * after coming out of the freezer (D-020). The query narrows the rows; `itemsNeedingAttention` applies the same rules as the
  * inventory list and sorts them.
  */
 export const listItemsNeedingAttention = async (today: IsoDate): Promise<InventoryItem[]> => {
@@ -70,7 +70,7 @@ export const createInventoryItem = async (input: InventoryItemInput): Promise<In
 
 /**
  * Replace an item's fields. Moving it to another location records `today` as the day it moved,
- * which restarts the fridge clock (D-020). Returns null when the item no longer exists.
+ * which restarts the fridge clock, and where it came from (D-020). Returns null when the item no longer exists.
  */
 export const updateInventoryItem = async (
   id: string,
@@ -83,8 +83,11 @@ export const updateInventoryItem = async (
     .update(t)
     .set({
       ...input,
+      // In an UPDATE, column references on the right read the row before the update.
       locationChangedOn: sql`case when ${t.location} = ${input.location}::storage_location
         then ${t.locationChangedOn} else ${today}::date end`,
+      previousLocation: sql`case when ${t.location} = ${input.location}::storage_location
+        then ${t.previousLocation} else ${t.location} end`,
     })
     .where(eq(inventoryItems.id, id))
     .returning()

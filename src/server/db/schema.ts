@@ -72,6 +72,8 @@ export const inventoryItems = pgTable(
     expirationDate: date({mode: 'string'}),
     /** When the item last moved to its current location; null if it never moved (D-020). */
     locationChangedOn: date({mode: 'string'}),
+    /** Where the item was before that move; null if it never moved (D-020). */
+    previousLocation: storageLocation(),
     ...timestamps(),
   },
   (t) => [

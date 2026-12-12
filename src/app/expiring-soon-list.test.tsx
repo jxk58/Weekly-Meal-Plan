@@ -16,6 +16,7 @@ const item = (
   dateAdded: '2026-12-01',
   expirationDate: null,
   locationChangedOn: null,
+  previousLocation: null,
   ...overrides,
 })
 
@@ -33,6 +34,11 @@ describe('ExpiringSoonList', () => {
           item('a', 'Cream', {expirationDate: '2026-12-11'}),
           item('b', 'Yogurt', {location: 'counter', expirationDate: '2026-12-14'}),
           item('c', 'Soup', {dateAdded: '2026-11-20'}),
+          item('d', 'Chili', {
+            dateAdded: '2026-10-01',
+            locationChangedOn: '2026-12-04',
+            previousLocation: 'freezer',
+          }),
         ]}
       />,
     )
@@ -43,6 +49,7 @@ describe('ExpiringSoonList', () => {
       'Cream · Fridge⚠ Expired yesterday',
       'Yogurt · Counter⚠ Expires in 2 days',
       'Soup · Fridge⚠ In the fridge 22 days, no expiration date',
+      'Chili · Fridge⚠ Out of the freezer 8 days, no expiration date',
     ])
     expect(screen.getByRole('link', {name: 'Soup'}).getAttribute('href')).toBe('/inventory/c/edit')
     expect(screen.getByText('Expired yesterday').className).toContain('text-danger')
