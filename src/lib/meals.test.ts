@@ -1,6 +1,13 @@
 import {describe, expect, it} from 'vitest'
 
-import {groupBySlot, MEAL_NAME_MAX_LENGTH, mealInputSchema, slotKey} from './meals'
+import {
+  groupBySlot,
+  MEAL_NAME_MAX_LENGTH,
+  mealInputSchema,
+  mealSlotEndsAt,
+  slotKey,
+  upcomingMeals,
+} from './meals'
 
 const valid = {date: '2026-12-08', mealType: 'dinner', mealName: 'Tacos', notes: ''}
 
@@ -52,5 +59,38 @@ describe('groupBySlot', () => {
     expect(slots.get(slotKey('2026-12-08', 'lunch'))?.map((m) => m.id)).toEqual(['b'])
     expect(slots.get(slotKey('2026-12-09', 'dinner'))?.map((m) => m.id)).toEqual(['d'])
     expect(slots.get(slotKey('2026-12-09', 'lunch'))).toBeUndefined()
+  })
+})
+
+describe('mealSlotEndsAt', () => {
+  it('ends breakfast at 10:30, lunch at 14:30 and dinner at 21:00 local time', () => {
+    const zone = 'America/Los_Angeles' // UTC-8 in December
+    expect(mealSlotEndsAt('2026-12-14', 'breakfast', zone)).toBe(Date.parse('2026-12-14T18:30:00Z'))
+    expect(mealSlotEndsAt('2026-12-14', 'lunch', zone)).toBe(Date.parse('2026-12-14T22:30:00Z'))
+    expect(mealSlotEndsAt('2026-12-14', 'dinner', zone)).toBe(Date.parse('2026-12-15T05:00:00Z'))
+  })
+})
+
+describe('upcomingMeals', () => {
+  const zone = 'UTC'
+  const meals = [
+    {date: '2026-12-14', mealType: 'breakfast' as const, mealName: 'Oats'},
+    {date: '2026-12-14', mealType: 'lunch' as const, mealName: 'Soup'},
+    {date: '2026-12-14', mealType: 'dinner' as const, mealName: 'Tacos'},
+    {date: '2026-12-15', mealType: 'breakfast' as const, mealName: 'Eggs'},
+  ]
+  const names = (at: string) => upcomingMeals(meals, Date.parse(at), zone).map((m) => m.mealName)
+
+  it('keeps a meal until its slot ends, so the current meal is still next', () => {
+    expect(names('2026-12-14T07:00:00Z')).toEqual(['Oats', 'Soup', 'Tacos', 'Eggs'])
+    expect(names('2026-12-14T12:00:00Z')).toEqual(['Soup', 'Tacos', 'Eggs'])
+    expect(names('2026-12-14T14:30:00Z')).toEqual(['Tacos', 'Eggs'])
+    expect(names('2026-12-14T22:00:00Z')).toEqual(['Eggs'])
+  })
+
+  it('adds the instant each meal ends', () => {
+    expect(upcomingMeals(meals, Date.parse('2026-12-14T22:00:00Z'), zone)).toEqual([
+      {...meals[3], endsAt: Date.parse('2026-12-15T10:30:00Z')},
+    ])
   })
 })
