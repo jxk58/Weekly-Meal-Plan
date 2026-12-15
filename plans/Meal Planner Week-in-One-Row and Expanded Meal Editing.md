@@ -7,7 +7,12 @@ Two changes to the Meals page: show the whole week in one row, and enlarge the d
 ## Problem
 
 - **The week is hard to scan.** Day cards wrap into two rows, and meals of the same type don't line up across days.
+
+![Meal Interface](../reference-images/draft1-meal_interface.png)
+
 - **Editing is cramped.** The form opens inside one narrow day card, so long meal names are cut off, the notes box is small, and the card stretches down the page.
+
+![Editing Meals](../reference-images/draft1-editing_meals.png)
 
 ## Proposal
 
@@ -17,11 +22,15 @@ Two changes to the Meals page: show the whole week in one row, and enlarge the d
 - Today gets a green outline and a "Today" tag.
 - Below a minimum column width, the row scrolls sideways instead of wrapping.
 
+![Meal Interface](../reference-images/draft1-suggest_meal_interface.png)
+
 **Expanded edit state**
 
 - The selected day widens to about 2.6 times the others and shows an "Editing lunch" tag. Other days shrink and dim slightly but stay visible.
 - The form is larger: labeled fields, 48px inputs, and a tall notes box, so full values are visible.
 - **Save** is the primary button, **Cancel** is secondary, and **Delete meal** sits at the far right, away from Save.
+
+![Editing Meals](../reference-images/draft1-suggest_editing_meals.png)
 
 ## Requirements
 
