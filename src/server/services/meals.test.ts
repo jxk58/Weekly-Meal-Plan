@@ -109,4 +109,16 @@ describe.skipIf(!testDatabaseUrl)('meals service', () => {
     const week = await service.listMealsForWeek('2026-12-08')
     expect(week.map((m) => m.id)).toEqual([kept.id])
   })
+
+  it('lists meals between two dates by date, then breakfast, lunch, dinner, then order added', async () => {
+    await service.addMeal(meal({date: '2026-12-13', mealName: 'Before'}))
+    const dinner = await service.addMeal(meal({date: '2026-12-14', mealName: 'Tacos'}))
+    const breakfast = await service.addMeal(meal({date: '2026-12-14', mealType: 'breakfast'}))
+    const secondDinner = await service.addMeal(meal({date: '2026-12-14', mealName: 'Salad'}))
+    const lastDay = await service.addMeal(meal({date: '2026-12-21', mealType: 'lunch'}))
+    await service.addMeal(meal({date: '2026-12-22', mealName: 'After'}))
+
+    const meals = await service.listMealsBetween('2026-12-14', '2026-12-21')
+    expect(meals.map((m) => m.id)).toEqual([breakfast.id, dinner.id, secondDinner.id, lastDay.id])
+  })
 })

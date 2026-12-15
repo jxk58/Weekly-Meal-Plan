@@ -3,6 +3,7 @@ import {z} from 'zod'
 
 import {type IsoDate, parseIsoDate} from '@/lib/dates'
 import {MEAL_TYPES, type MealType} from '@/lib/domain'
+import {zonedTimeToEpochMs} from '@/lib/time'
 
 // D-014: generous limits that keep a single slot readable and stop accidental pastes.
 export const MEAL_NAME_MAX_LENGTH = 200
@@ -53,4 +54,55 @@ export const groupBySlot = <T extends {date: IsoDate; mealType: MealType}>(
     else slots.set(key, [meal])
   }
   return slots
+}
+
+/**
+ * When each meal of a day is over, as local wall-clock times (D-021). Until then that meal is
+ * still "next": at noon, lunch is next, and after 14:30 dinner is.
+ */
+export const MEAL_END_TIMES: Record<MealType, {hour: number; minute: number}> = {
+  breakfast: {hour: 10, minute: 30},
+  lunch: {hour: 14, minute: 30},
+  dinner: {hour: 21, minute: 0},
+}
+
+/** `GET /api/meals` lists this many days from `from` unless `days` says otherwise (D-021). */
+export const MEAL_LIST_DEFAULT_DAYS = 7
+export const MEAL_LIST_MAX_DAYS = 31
+
+/**
+ * The query of `GET /api/meals` (D-021): `from` (a date, default today), `days` (1 to 31) and
+ * `tz` (the caller's IANA zone).
+ */
+export const mealListQuerySchema = z.object({
+  from: isoDateSchema.optional(),
+  days: z.coerce
+    .number({error: 'Use a whole number of days'})
+    .int('Use a whole number of days')
+    .min(1, 'Use at least 1 day')
+    .max(MEAL_LIST_MAX_DAYS, `Use at most ${MEAL_LIST_MAX_DAYS} days`)
+    .default(MEAL_LIST_DEFAULT_DAYS),
+  tz: z.string().optional(),
+})
+
+export type MealListQuery = z.infer<typeof mealListQuerySchema>
+
+/** The instant a meal slot is over, in the household's time zone. */
+export const mealSlotEndsAt = (date: IsoDate, mealType: MealType, timeZone: string): number => {
+  const {hour, minute} = MEAL_END_TIMES[mealType]
+  return zonedTimeToEpochMs(date, hour, minute, timeZone)
+}
+
+/**
+ * Each meal with the instant its slot ends, in the same order. A client finds the next meal by
+ * skipping those whose `endsAt` has passed.
+ */
+export const withSlotEnds = <T extends {date: IsoDate; mealType: MealType}>(
+  meals: readonly T[],
+  timeZone: string,
+): (T & {endsAt: number})[] => {
+  return meals.map((meal) => ({
+    ...meal,
+    endsAt: mealSlotEndsAt(meal.date, meal.mealType, timeZone),
+  }))
 }

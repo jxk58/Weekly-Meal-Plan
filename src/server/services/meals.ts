@@ -17,6 +17,23 @@ export const listMealsForWeek = async (day: IsoDate): Promise<MealPlanEntry[]> =
     .orderBy(asc(mealPlanEntries.date), asc(mealPlanEntries.createdAt), asc(mealPlanEntries.id))
 }
 
+/**
+ * Every meal from `from` to `to` inclusive, by date, then breakfast, lunch, dinner (the enum's
+ * order), then in the order added.
+ */
+export const listMealsBetween = async (from: IsoDate, to: IsoDate): Promise<MealPlanEntry[]> => {
+  return getDb()
+    .select()
+    .from(mealPlanEntries)
+    .where(between(mealPlanEntries.date, from, to))
+    .orderBy(
+      asc(mealPlanEntries.date),
+      asc(mealPlanEntries.mealType),
+      asc(mealPlanEntries.createdAt),
+      asc(mealPlanEntries.id),
+    )
+}
+
 export const addMeal = async (input: MealInput): Promise<MealPlanEntry> => {
   const [meal] = await getDb().insert(mealPlanEntries).values(input).returning()
   return meal!
