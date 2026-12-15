@@ -4,6 +4,7 @@ import {
   groupBySlot,
   MEAL_NAME_MAX_LENGTH,
   mealInputSchema,
+  mealListQuerySchema,
   mealSlotEndsAt,
   slotKey,
   upcomingMeals,
@@ -92,5 +93,29 @@ describe('upcomingMeals', () => {
     expect(upcomingMeals(meals, Date.parse('2026-12-14T22:00:00Z'), zone)).toEqual([
       {...meals[3], endsAt: Date.parse('2026-12-15T10:30:00Z')},
     ])
+  })
+})
+
+describe('mealListQuerySchema', () => {
+  it('defaults to 7 days from today, with past meals included', () => {
+    expect(mealListQuerySchema.parse({})).toEqual({days: 7, upcoming: false})
+  })
+
+  it('reads from, days, upcoming and tz from query strings', () => {
+    expect(
+      mealListQuerySchema.parse({from: '2026-12-14', days: '8', upcoming: 'true', tz: 'UTC'}),
+    ).toEqual({from: '2026-12-14', days: 8, upcoming: true, tz: 'UTC'})
+  })
+
+  it('rejects a bad date, a day count out of range and a non-boolean upcoming', () => {
+    const result = mealListQuerySchema.safeParse({from: '2026-02-30', days: '32', upcoming: 'yes'})
+    expect(result.success).toBe(false)
+    expect(result.error?.issues.map((issue) => issue.path[0]).sort()).toEqual([
+      'days',
+      'from',
+      'upcoming',
+    ])
+    expect(mealListQuerySchema.safeParse({days: '1.5'}).success).toBe(false)
+    expect(mealListQuerySchema.safeParse({days: '0'}).success).toBe(false)
   })
 })

@@ -66,8 +66,30 @@ export const MEAL_END_TIMES: Record<MealType, {hour: number; minute: number}> = 
   dinner: {hour: 21, minute: 0},
 }
 
-/** How far ahead the upcoming meals feed looks: today and the next seven days. */
-export const UPCOMING_MEAL_DAYS = 8
+/** `GET /api/meals` lists this many days from `from` unless `days` says otherwise (D-021). */
+export const MEAL_LIST_DEFAULT_DAYS = 7
+export const MEAL_LIST_MAX_DAYS = 31
+
+/**
+ * The query of `GET /api/meals` (D-021): `from` (a date, default today), `days` (1 to 31),
+ * `upcoming` (`true` leaves out meals whose slot is over) and `tz` (the caller's IANA zone).
+ */
+export const mealListQuerySchema = z.object({
+  from: isoDateSchema.optional(),
+  days: z.coerce
+    .number({error: 'Use a whole number of days'})
+    .int('Use a whole number of days')
+    .min(1, 'Use at least 1 day')
+    .max(MEAL_LIST_MAX_DAYS, `Use at most ${MEAL_LIST_MAX_DAYS} days`)
+    .default(MEAL_LIST_DEFAULT_DAYS),
+  upcoming: z
+    .enum(['true', 'false'], {error: 'Use true or false'})
+    .default('false')
+    .transform((value) => value === 'true'),
+  tz: z.string().optional(),
+})
+
+export type MealListQuery = z.infer<typeof mealListQuerySchema>
 
 /** The instant a meal slot is over, in the household's time zone. */
 export const mealSlotEndsAt = (date: IsoDate, mealType: MealType, timeZone: string): number => {
@@ -84,7 +106,16 @@ export const upcomingMeals = <T extends {date: IsoDate; mealType: MealType}>(
   nowMs: number,
   timeZone: string,
 ): (T & {endsAt: number})[] => {
-  return meals
-    .map((meal) => ({...meal, endsAt: mealSlotEndsAt(meal.date, meal.mealType, timeZone)}))
-    .filter((meal) => meal.endsAt > nowMs)
+  return withSlotEnds(meals, timeZone).filter((meal) => meal.endsAt > nowMs)
+}
+
+/** Each meal with the instant its slot ends, in the same order. */
+export const withSlotEnds = <T extends {date: IsoDate; mealType: MealType}>(
+  meals: readonly T[],
+  timeZone: string,
+): (T & {endsAt: number})[] => {
+  return meals.map((meal) => ({
+    ...meal,
+    endsAt: mealSlotEndsAt(meal.date, meal.mealType, timeZone),
+  }))
 }

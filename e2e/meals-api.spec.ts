@@ -20,7 +20,7 @@ const addDays = (day: string, days: number) => {
   return date.toISOString().slice(0, 10)
 }
 
-test('the widget feed lists meals planned in the app that are not over yet', async ({
+test('lists planned meals, and only those not over yet with upcoming=true', async ({
   page,
   request,
 }) => {
@@ -41,11 +41,19 @@ test('the widget feed lists meals planned in the app that are not over yet', asy
     await expect(page.getByText(name, {exact: true})).toBeVisible()
   }
 
-  const response = await request.get(`/api/meals/upcoming?tz=${encodeURIComponent(timeZone)}`)
+  const tz = encodeURIComponent(timeZone)
+  const all = await request.get(`/api/meals?from=${yesterday}&days=3&tz=${tz}`)
+  expect(all.status()).toBe(200)
+  expect((await all.json()).meals.map((m: {mealName: string}) => m.mealName)).toEqual([
+    'Old soup',
+    'Chicken tacos',
+  ])
+
+  const response = await request.get(`/api/meals?from=${yesterday}&days=3&upcoming=true&tz=${tz}`)
   expect(response.status()).toBe(200)
   expect(response.headers()['cache-control']).toContain('no-store')
   const body = await response.json()
-  expect(body.timeZone).toBe(timeZone)
+  expect(body).toMatchObject({timeZone, from: yesterday, to: addDays(yesterday, 2)})
   expect(body.meals).toEqual([
     expect.objectContaining({date: tomorrow, mealType: 'dinner', mealName: 'Chicken tacos'}),
   ])
@@ -53,8 +61,15 @@ test('the widget feed lists meals planned in the app that are not over yet', asy
   expect(body.meals[0].url).toMatch(/\/meals\?week=\d{4}-\d{2}-\d{2}$/)
 })
 
-test('the widget feed falls back to the app time zone for an unknown zone', async ({request}) => {
-  const response = await request.get('/api/meals/upcoming?tz=Not/AZone')
+test('falls back to the app time zone for an unknown zone', async ({request}) => {
+  const response = await request.get('/api/meals?upcoming=true&tz=Not/AZone')
   expect(response.status()).toBe(200)
   expect(await response.json()).toMatchObject({meals: []})
+})
+
+test('rejects an invalid query with the fields at fault', async ({request}) => {
+  const response = await request.get('/api/meals?from=2026-02-30&days=99')
+  expect(response.status()).toBe(400)
+  const body = await response.json()
+  expect(Object.keys(body.fields).sort()).toEqual(['days', 'from'])
 })
