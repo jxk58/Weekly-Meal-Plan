@@ -71,8 +71,8 @@ export const MEAL_LIST_DEFAULT_DAYS = 7
 export const MEAL_LIST_MAX_DAYS = 31
 
 /**
- * The query of `GET /api/meals` (D-021): `from` (a date, default today), `days` (1 to 31),
- * `upcoming` (`true` leaves out meals whose slot is over) and `tz` (the caller's IANA zone).
+ * The query of `GET /api/meals` (D-021): `from` (a date, default today), `days` (1 to 31) and
+ * `tz` (the caller's IANA zone).
  */
 export const mealListQuerySchema = z.object({
   from: isoDateSchema.optional(),
@@ -82,10 +82,6 @@ export const mealListQuerySchema = z.object({
     .min(1, 'Use at least 1 day')
     .max(MEAL_LIST_MAX_DAYS, `Use at most ${MEAL_LIST_MAX_DAYS} days`)
     .default(MEAL_LIST_DEFAULT_DAYS),
-  upcoming: z
-    .enum(['true', 'false'], {error: 'Use true or false'})
-    .default('false')
-    .transform((value) => value === 'true'),
   tz: z.string().optional(),
 })
 
@@ -98,18 +94,9 @@ export const mealSlotEndsAt = (date: IsoDate, mealType: MealType, timeZone: stri
 }
 
 /**
- * The meals whose slot is not over yet at `nowMs`, each with the instant it ends, keeping the
- * input order (by date, then breakfast, lunch, dinner, then the order added).
+ * Each meal with the instant its slot ends, in the same order. A client finds the next meal by
+ * skipping those whose `endsAt` has passed.
  */
-export const upcomingMeals = <T extends {date: IsoDate; mealType: MealType}>(
-  meals: readonly T[],
-  nowMs: number,
-  timeZone: string,
-): (T & {endsAt: number})[] => {
-  return withSlotEnds(meals, timeZone).filter((meal) => meal.endsAt > nowMs)
-}
-
-/** Each meal with the instant its slot ends, in the same order. */
 export const withSlotEnds = <T extends {date: IsoDate; mealType: MealType}>(
   meals: readonly T[],
   timeZone: string,

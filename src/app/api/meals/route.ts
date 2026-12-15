@@ -2,15 +2,15 @@ import {connection} from 'next/server'
 import {z} from 'zod'
 
 import {addDays, todayIn, weekStart} from '@/lib/dates'
-import {mealListQuerySchema, upcomingMeals, withSlotEnds} from '@/lib/meals'
+import {mealListQuerySchema, withSlotEnds} from '@/lib/meals'
 import {resolveTimezone} from '@/lib/time'
 import {getEnv} from '@/server/env'
 import {listMealsBetween} from '@/server/services/meals'
 
 /**
- * The planned meals, filtered by the query (D-021): `from` (default today in `tz`), `days`,
- * `upcoming=true` to leave out meals whose slot is over, and `tz`, the caller's IANA time zone
- * (a home screen widget sends no cookies). An unknown `tz` falls back to `APP_TIME_ZONE`.
+ * The planned meals in a date range (D-021): `from` (default today in `tz`), `days`, and `tz`,
+ * the caller's IANA time zone (a home screen widget sends no cookies). An unknown `tz` falls back
+ * to `APP_TIME_ZONE`. Each meal has `endsAt`, so a client can skip the meals that are over.
  */
 export const GET = async (request: Request) => {
   await connection() // per request: "now" and the meals must be fresh
@@ -23,13 +23,11 @@ export const GET = async (request: Request) => {
     )
   }
 
-  const {days, upcoming, tz} = query.data
+  const {days, tz} = query.data
   const timeZone = resolveTimezone(tz, getEnv().APP_TIME_ZONE)
-  const now = Date.now()
-  const from = query.data.from ?? todayIn(timeZone, new Date(now))
+  const from = query.data.from ?? todayIn(timeZone, new Date())
   const to = addDays(from, days - 1)
-  const listed = await listMealsBetween(from, to)
-  const meals = upcoming ? upcomingMeals(listed, now, timeZone) : withSlotEnds(listed, timeZone)
+  const meals = withSlotEnds(await listMealsBetween(from, to), timeZone)
 
   return Response.json(
     {

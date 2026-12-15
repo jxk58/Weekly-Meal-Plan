@@ -7,7 +7,7 @@ import {
   mealListQuerySchema,
   mealSlotEndsAt,
   slotKey,
-  upcomingMeals,
+  withSlotEnds,
 } from './meals'
 
 const valid = {date: '2026-12-08', mealType: 'dinner', mealName: 'Tacos', notes: ''}
@@ -72,49 +72,38 @@ describe('mealSlotEndsAt', () => {
   })
 })
 
-describe('upcomingMeals', () => {
-  const zone = 'UTC'
-  const meals = [
-    {date: '2026-12-14', mealType: 'breakfast' as const, mealName: 'Oats'},
-    {date: '2026-12-14', mealType: 'lunch' as const, mealName: 'Soup'},
-    {date: '2026-12-14', mealType: 'dinner' as const, mealName: 'Tacos'},
-    {date: '2026-12-15', mealType: 'breakfast' as const, mealName: 'Eggs'},
-  ]
-  const names = (at: string) => upcomingMeals(meals, Date.parse(at), zone).map((m) => m.mealName)
-
-  it('keeps a meal until its slot ends, so the current meal is still next', () => {
-    expect(names('2026-12-14T07:00:00Z')).toEqual(['Oats', 'Soup', 'Tacos', 'Eggs'])
-    expect(names('2026-12-14T12:00:00Z')).toEqual(['Soup', 'Tacos', 'Eggs'])
-    expect(names('2026-12-14T14:30:00Z')).toEqual(['Tacos', 'Eggs'])
-    expect(names('2026-12-14T22:00:00Z')).toEqual(['Eggs'])
-  })
-
-  it('adds the instant each meal ends', () => {
-    expect(upcomingMeals(meals, Date.parse('2026-12-14T22:00:00Z'), zone)).toEqual([
-      {...meals[3], endsAt: Date.parse('2026-12-15T10:30:00Z')},
+describe('withSlotEnds', () => {
+  it('adds the instant each meal slot ends, keeping the order', () => {
+    const meals = [
+      {date: '2026-12-14', mealType: 'dinner' as const, mealName: 'Tacos'},
+      {date: '2026-12-14', mealType: 'breakfast' as const, mealName: 'Oats'},
+      {date: '2026-12-15', mealType: 'lunch' as const, mealName: 'Soup'},
+    ]
+    expect(withSlotEnds(meals, 'UTC')).toEqual([
+      {...meals[0], endsAt: Date.parse('2026-12-14T21:00:00Z')},
+      {...meals[1], endsAt: Date.parse('2026-12-14T10:30:00Z')},
+      {...meals[2], endsAt: Date.parse('2026-12-15T14:30:00Z')},
     ])
   })
 })
 
 describe('mealListQuerySchema', () => {
-  it('defaults to 7 days from today, with past meals included', () => {
-    expect(mealListQuerySchema.parse({})).toEqual({days: 7, upcoming: false})
+  it('defaults to 7 days from today', () => {
+    expect(mealListQuerySchema.parse({})).toEqual({days: 7})
   })
 
-  it('reads from, days, upcoming and tz from query strings', () => {
-    expect(
-      mealListQuerySchema.parse({from: '2026-12-14', days: '8', upcoming: 'true', tz: 'UTC'}),
-    ).toEqual({from: '2026-12-14', days: 8, upcoming: true, tz: 'UTC'})
+  it('reads from, days and tz from query strings', () => {
+    expect(mealListQuerySchema.parse({from: '2026-12-14', days: '8', tz: 'UTC'})).toEqual({
+      from: '2026-12-14',
+      days: 8,
+      tz: 'UTC',
+    })
   })
 
-  it('rejects a bad date, a day count out of range and a non-boolean upcoming', () => {
-    const result = mealListQuerySchema.safeParse({from: '2026-02-30', days: '32', upcoming: 'yes'})
+  it('rejects a bad date and a day count out of range', () => {
+    const result = mealListQuerySchema.safeParse({from: '2026-02-30', days: '32'})
     expect(result.success).toBe(false)
-    expect(result.error?.issues.map((issue) => issue.path[0]).sort()).toEqual([
-      'days',
-      'from',
-      'upcoming',
-    ])
+    expect(result.error?.issues.map((issue) => issue.path[0]).sort()).toEqual(['days', 'from'])
     expect(mealListQuerySchema.safeParse({days: '1.5'}).success).toBe(false)
     expect(mealListQuerySchema.safeParse({days: '0'}).success).toBe(false)
   })

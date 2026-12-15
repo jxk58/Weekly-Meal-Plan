@@ -20,7 +20,7 @@ const addDays = (day: string, days: number) => {
   return date.toISOString().slice(0, 10)
 }
 
-test('lists planned meals, and only those not over yet with upcoming=true', async ({
+test('lists the meals planned in a date range, each with the instant its slot ends', async ({
   page,
   request,
 }) => {
@@ -41,28 +41,24 @@ test('lists planned meals, and only those not over yet with upcoming=true', asyn
     await expect(page.getByText(name, {exact: true})).toBeVisible()
   }
 
-  const tz = encodeURIComponent(timeZone)
-  const all = await request.get(`/api/meals?from=${yesterday}&days=3&tz=${tz}`)
-  expect(all.status()).toBe(200)
-  expect((await all.json()).meals.map((m: {mealName: string}) => m.mealName)).toEqual([
-    'Old soup',
-    'Chicken tacos',
-  ])
-
-  const response = await request.get(`/api/meals?from=${yesterday}&days=3&upcoming=true&tz=${tz}`)
+  const response = await request.get(
+    `/api/meals?from=${yesterday}&days=3&tz=${encodeURIComponent(timeZone)}`,
+  )
   expect(response.status()).toBe(200)
   expect(response.headers()['cache-control']).toContain('no-store')
   const body = await response.json()
   expect(body).toMatchObject({timeZone, from: yesterday, to: addDays(yesterday, 2)})
   expect(body.meals).toEqual([
+    expect.objectContaining({date: yesterday, mealType: 'dinner', mealName: 'Old soup'}),
     expect.objectContaining({date: tomorrow, mealType: 'dinner', mealName: 'Chicken tacos'}),
   ])
-  expect(body.meals[0].endsAt).toBeGreaterThan(Date.now())
-  expect(body.meals[0].url).toMatch(/\/meals\?week=\d{4}-\d{2}-\d{2}$/)
+  expect(body.meals[0].endsAt).toBeLessThan(Date.now())
+  expect(body.meals[1].endsAt).toBeGreaterThan(Date.now())
+  expect(body.meals[1].url).toMatch(/\/meals\?week=\d{4}-\d{2}-\d{2}$/)
 })
 
 test('falls back to the app time zone for an unknown zone', async ({request}) => {
-  const response = await request.get('/api/meals?upcoming=true&tz=Not/AZone')
+  const response = await request.get('/api/meals?tz=Not/AZone')
   expect(response.status()).toBe(200)
   expect(await response.json()).toMatchObject({meals: []})
 })
