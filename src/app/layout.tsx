@@ -5,6 +5,7 @@ import {ServiceWorkerRegistration} from '@/components/service-worker-registratio
 import {SiteNav} from '@/components/site-nav'
 import {TimezoneCookie} from '@/components/timezone-cookie'
 import {APP_COLORS, APP_DESCRIPTION, APP_NAME, APP_SHORT_NAME} from '@/lib/app'
+import {THEME_SCRIPT} from '@/lib/theme'
 
 import './globals.css'
 
@@ -32,7 +33,12 @@ export const viewport: Viewport = {
 
 const RootLayout: React.FC<LayoutProps<'/'>> = ({children}) => {
   return (
-    <html lang="en">
+    // The theme script sets data-theme before React hydrates, so the attribute can differ.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* A saved light or dark choice (D-025), applied before the first paint. */}
+        <script dangerouslySetInnerHTML={{__html: THEME_SCRIPT}} />
+      </head>
       <body className="min-h-dvh font-sans antialiased">
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-surface px-4 py-3">
           <Link href="/" className="font-bold text-foreground no-underline">

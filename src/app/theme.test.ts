@@ -21,21 +21,19 @@ const ramps = new Map(
 
 type Mode = 'light' | 'dark'
 
-/** The semantic tokens of one `:root` block, resolved to the ramp hex they point at. */
-const semanticTokens = (block: string): Record<string, string> => {
-  const tokens: Record<string, string> = {}
-  for (const [, name, step] of block.matchAll(/--([a-z]+):\s*var\(--color-([a-z]+-\d+)\);/g)) {
-    const hex = ramps.get(step)
-    if (!hex) throw new Error(`--${name} points at a missing ramp step ${step}`)
-    tokens[name] = hex
-  }
-  return tokens
+const step = (name: string): string => {
+  const hex = ramps.get(name)
+  if (!hex) throw new Error(`missing ramp step ${name}`)
+  return hex
 }
 
-const rootBlocks = [...css.matchAll(/:root\s*\{([^}]*)\}/g)].map(([, body]) => body)
-const tokens: Record<Mode, Record<string, string>> = {
-  light: semanticTokens(rootBlocks[0]),
-  dark: semanticTokens(rootBlocks[1]),
+/** `--accent: light-dark(var(--color-clay-600), var(--color-clay-300))`, resolved to hex. */
+const tokens: Record<Mode, Record<string, string>> = {light: {}, dark: {}}
+for (const [, name, light, dark] of css.matchAll(
+  /--([a-z]+):\s*light-dark\(var\(--color-([a-z]+-\d+)\),\s*var\(--color-([a-z]+-\d+)\)\);/g,
+)) {
+  tokens.light[name] = step(light)
+  tokens.dark[name] = step(dark)
 }
 
 const SEMANTIC = [
@@ -125,7 +123,7 @@ describe('color tokens', () => {
     expect(svg).toContain(`stroke="${tokens.light.surface}"`)
   })
 
-  it('keeps components on the tokens, not raw colors', () => {
+  it('keeps components on the tokens, not raw colors or dark: variants', () => {
     const palette =
       'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|white|black'
     const rawClass = new RegExp(`\\b[a-z-]+-(?:${palette})(?:-\\d+)?(?:/\\d+)?\\b`)
@@ -135,7 +133,9 @@ describe('color tokens', () => {
       readFileSync(file, 'utf8')
         .split('\n')
         .forEach((line, index) => {
-          const found = line.match(rawClass) ?? line.match(/#[0-9a-fA-F]{6}\b/)
+          // `dark:` would follow only the device, not the Settings choice (D-025).
+          const found =
+            line.match(rawClass) ?? line.match(/#[0-9a-fA-F]{6}\b/) ?? line.match(/\bdark:[a-z]/)
           if (found) offenders.push(`${file.slice(root.length + 1)}:${index + 1} ${found[0]}`)
         })
     }

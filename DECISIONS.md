@@ -316,3 +316,15 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 **Decision:** Set the Vercel project's Ignored Build Step to `test ! -f package.json`. It exits 0, which tells Vercel to skip the build, when the commit has no `package.json`, and exits 1, which builds as usual, otherwise. It goes by content rather than branch name, so any future media branch is skipped whatever it's called.
 
 **Consequences:** The setting lives in the Vercel dashboard, not the repo, so DEPLOYMENT.md records it. Skipped commits show as "Canceled" with "Ignored Build Step" instead of failing. To deploy a branch without a `package.json` on purpose, clear the setting.
+
+### D-025: A light or dark choice on the Settings page, kept per device
+
+- **Date:** 2026-12-16
+- **Status:** Accepted
+- **PRD reference:** New; builds on D-023
+
+**Context:** The app followed only the device's light or dark setting (D-023). The household wants to pick light or dark by hand.
+
+**Decision:** The Settings page has an Appearance card with three choices: Match device (the default), Light and Dark. The choice is saved in the browser's `localStorage` (`theme`), so each device or browser keeps its own and nothing is sent to the server; it isn't household data, and keeping it out of cookies keeps the root layout free of per-request reads under Cache Components. Choosing applies at once without a reload. An inline script in the root layout's `<head>` (`THEME_SCRIPT` in `src/lib/theme.ts`) applies a saved choice before the first paint, so pages never flash the other theme. A choice sets `data-theme="light"` or `"dark"` on `<html>`, which sets `color-scheme`; each semantic token in `globals.css` is now `light-dark(light step, dark step)`, so one line per token covers both modes and the device setting and the manual choice use the same values. Tailwind's build (Lightning CSS) turns `light-dark()` into variables that work in every browser the app supports. The `theme-color` tags follow the choice too, so the browser and installed app bars match. Components don't use Tailwind's `dark:` variant, which would follow only the device; `theme.test.ts` rejects it.
+
+**Consequences:** The choice doesn't follow the household from one device to another, and clearing site data resets it to Match device. Without JavaScript the page follows the device. The offline page (`public/offline.html`) still follows the device, since it is static and rarely seen. The layout's `<html>` has `suppressHydrationWarning`, because the script sets `data-theme` before React hydrates.

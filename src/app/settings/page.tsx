@@ -6,6 +6,7 @@ import {setStoreActiveAction} from '@/app/settings/actions'
 import {StoreForm} from '@/app/settings/store-form'
 import {Card, Empty} from '@/components/card'
 import {SECONDARY_BUTTON_CLASS} from '@/components/form-parts'
+import {ThemeSetting} from '@/components/theme-setting'
 import {listStores} from '@/server/services/grocery'
 
 export const metadata: Metadata = {title: 'Settings'}
@@ -14,6 +15,13 @@ const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-4">
       <h1 className="text-3xl font-bold">Settings</h1>
+      <Card title="Appearance">
+        <p className="mb-3 text-sm text-muted">
+          Choose light or dark colors, or match your device&apos;s setting. This applies to this
+          device only.
+        </p>
+        <ThemeSetting />
+      </Card>
       <Suspense fallback={<Empty>Loading stores…</Empty>}>
         <StoresCard />
       </Suspense>

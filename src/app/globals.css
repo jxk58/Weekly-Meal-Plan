@@ -12,7 +12,8 @@
  *      berry  danger: errors and deleting
  *      honey  warning: items expiring soon
  * 2. Semantic tokens: what each color is for (`--background`, `--accent`, ...), pointing at a
- *    ramp step, separately for light and dark mode. Components use only these, through
+ *    ramp step for light mode and one for dark mode, through `light-dark()`. `color-scheme`
+ *    picks the mode: the device's setting, or the Settings page's choice (D-025). Components use only these, through
  *    utilities such as `bg-surface`, `text-muted` and `border-danger`.
  *
  * `--color-*: initial` drops Tailwind's default palette, so `text-red-700` or `bg-white` make
@@ -73,28 +74,25 @@
 }
 
 :root {
-  --background: var(--color-oat-100);
-  --surface: var(--color-oat-50);
-  --foreground: var(--color-oat-900);
-  --muted: var(--color-oat-600);
-  --border: var(--color-oat-300);
-  --accent: var(--color-clay-600);
-  --danger: var(--color-berry-700);
-  --warning: var(--color-honey-700);
+  /* Each token is light-dark(light mode, dark mode). */
+  --background: light-dark(var(--color-oat-100), var(--color-oat-950));
+  --surface: light-dark(var(--color-oat-50), var(--color-oat-900));
+  --foreground: light-dark(var(--color-oat-900), var(--color-oat-100));
+  --muted: light-dark(var(--color-oat-600), var(--color-oat-400));
+  --border: light-dark(var(--color-oat-300), var(--color-oat-800));
+  --accent: light-dark(var(--color-clay-600), var(--color-clay-300));
+  --danger: light-dark(var(--color-berry-700), var(--color-berry-400));
+  --warning: light-dark(var(--color-honey-700), var(--color-honey-400));
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: var(--color-oat-950);
-    --surface: var(--color-oat-900);
-    --foreground: var(--color-oat-100);
-    --muted: var(--color-oat-400);
-    --border: var(--color-oat-800);
-    --accent: var(--color-clay-300);
-    --danger: var(--color-berry-400);
-    --warning: var(--color-honey-400);
-  }
+/* The Settings page's choice (D-025). Without one, the device's setting picks the mode. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 @theme inline {
