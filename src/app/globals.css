@@ -1,27 +1,99 @@
 @import 'tailwindcss';
 
+/*
+ * Color design tokens (D-023). Colors are set in two layers, and only in this file:
+ *
+ * 1. Ramps: four warm color families, each from 50 (lightest) to 950 (darkest). Change a hex
+ *    value here to retune a shade everywhere it's used. `@theme static` always emits them as
+ *    CSS variables and also makes utilities like `bg-clay-600`, though components should prefer
+ *    the semantic tokens below.
+ *      oat    warm neutrals: page, cards, text and borders
+ *      clay   terracotta: the accent (links, buttons, today)
+ *      berry  danger: errors and deleting
+ *      honey  warning: items expiring soon
+ * 2. Semantic tokens: what each color is for (`--background`, `--accent`, ...), pointing at a
+ *    ramp step, separately for light and dark mode. Components use only these, through
+ *    utilities such as `bg-surface`, `text-muted` and `border-danger`.
+ *
+ * `--color-*: initial` drops Tailwind's default palette, so `text-red-700` or `bg-white` make
+ * no CSS and a hard-coded color can't slip past the tokens. `src/app/theme.test.ts` fails if a
+ * component uses one, or if the copies in `src/lib/app.ts`, `public/offline.html` and
+ * `src/app/icon.svg` drift from this file.
+ */
+@theme static {
+  --color-*: initial;
+
+  --color-oat-50: #fffcf7;
+  --color-oat-100: #f8f2e8;
+  --color-oat-200: #eee4d4;
+  --color-oat-300: #ddd0bb;
+  --color-oat-400: #b5a287;
+  --color-oat-500: #93806a;
+  --color-oat-600: #75634d;
+  --color-oat-700: #5b4c3b;
+  --color-oat-800: #43382c;
+  --color-oat-900: #262019;
+  --color-oat-950: #1a1612;
+
+  --color-clay-50: #fdf4ef;
+  --color-clay-100: #fae5d9;
+  --color-clay-200: #f4c8b1;
+  --color-clay-300: #eba383;
+  --color-clay-400: #e07c57;
+  --color-clay-500: #cc5f3a;
+  --color-clay-600: #a8452a;
+  --color-clay-700: #8a3822;
+  --color-clay-800: #6f2f1f;
+  --color-clay-900: #5a281c;
+  --color-clay-950: #32130c;
+
+  --color-berry-50: #fdf2f4;
+  --color-berry-100: #fbe5ea;
+  --color-berry-200: #f6ccd6;
+  --color-berry-300: #f2b0bf;
+  --color-berry-400: #ee8da2;
+  --color-berry-500: #d9506f;
+  --color-berry-600: #bd2f52;
+  --color-berry-700: #a3203f;
+  --color-berry-800: #861d3a;
+  --color-berry-900: #701b35;
+  --color-berry-950: #3f0a1b;
+
+  --color-honey-50: #fdf9ec;
+  --color-honey-100: #faefcb;
+  --color-honey-200: #f4dc94;
+  --color-honey-300: #ecc35a;
+  --color-honey-400: #e3b04a;
+  --color-honey-500: #c98f1f;
+  --color-honey-600: #a87316;
+  --color-honey-700: #83570f;
+  --color-honey-800: #6b4614;
+  --color-honey-900: #583a14;
+  --color-honey-950: #321f07;
+}
+
 :root {
-  --background: #f7f7f5;
-  --surface: #ffffff;
-  --foreground: #1f2328;
-  --muted: #656d76;
-  --border: #d8dee4;
-  --accent: #2f6f4f;
-  --danger: #b42318;
-  --warning: #9a6700;
+  --background: var(--color-oat-100);
+  --surface: var(--color-oat-50);
+  --foreground: var(--color-oat-900);
+  --muted: var(--color-oat-600);
+  --border: var(--color-oat-300);
+  --accent: var(--color-clay-600);
+  --danger: var(--color-berry-700);
+  --warning: var(--color-honey-700);
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #161a1d;
-    --surface: #1f2428;
-    --foreground: #e6edf3;
-    --muted: #9198a1;
-    --border: #30363d;
-    --accent: #6fbf8f;
-    --danger: #ff7b72;
-    --warning: #d29922;
+    --background: var(--color-oat-950);
+    --surface: var(--color-oat-900);
+    --foreground: var(--color-oat-100);
+    --muted: var(--color-oat-400);
+    --border: var(--color-oat-800);
+    --accent: var(--color-clay-300);
+    --danger: var(--color-berry-400);
+    --warning: var(--color-honey-400);
   }
 }
 

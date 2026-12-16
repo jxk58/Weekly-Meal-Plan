@@ -19,7 +19,7 @@ Weekly Meal Planner and Tracker: a personal-use household web app for weekly mea
 | ---------- | --------------------------------------------------------------------------------- |
 | Language   | TypeScript (strict)                                                               |
 | Framework  | Next.js 16 App Router, React 19, Cache Components on                              |
-| Styling    | Tailwind CSS v4, theme tokens in `src/app/globals.css`                            |
+| Styling    | Tailwind CSS v4, color ramps and semantic tokens in `src/app/globals.css` (D-023) |
 | Mutations  | Server Actions (form-based; work without client JS)                               |
 | Validation | Zod                                                                               |
 | Database   | PostgreSQL on Supabase via Drizzle ORM + `postgres` (postgres.js)                 |
@@ -138,6 +138,7 @@ Before you call a change done, `npm run check` and `npm run build` must both pas
   - Next.js files that need a default export (pages, layouts) declare the component as a `const` and end with `export default Name`. Route handlers use `export const GET = async () => {...}`.
 - Use the `@/` import alias inside `src/`, except in `src/server/db/schema.ts`.
 - Prefer small, explicit functions over clever abstractions. This is a small personal app, so don't build for scale it doesn't need, but keep the layering clean so P1/P2 features (recipes, suggestions) slot in.
+- Colors come only from the semantic tokens (`bg-surface`, `text-muted`, `border-danger`, ...), which point at the ramps in `src/app/globals.css` (D-023). Tailwind's default palette is turned off, and `src/app/theme.test.ts` rejects raw colors and checks the hex copies in `src/lib/app.ts`, `public/offline.html` and `src/app/icon.svg`.
 - Name things after the PRD's entities: `mealPlanEntries`, `inventoryItems`, `groceryItems`, `stores` (tables), and singular names for types.
 - UI must work at phone width. Use semantic HTML and give forms real `<label>`s.
 
