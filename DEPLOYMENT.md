@@ -51,6 +51,7 @@ If the password contains characters such as `@`, `:`, `/` or `#`, percent-encode
 - The Vercel project's Framework Preset is set to Next.js in the dashboard; there is no `vercel.json`. Don't override the output directory, because Vercel handles `.next` itself. The Node version comes from `engines` in `package.json`.
 - Set `DATABASE_URL` per environment, as in the table above: the production project's transaction pooler string for Production, and the dev project's for Preview and Development. Set `APP_TIME_ZONE` (the fallback zone for a first visit) in each environment too.
 - A changed variable only reaches new deployments, so redeploy after changing one.
+- The project's Ignored Build Step (Settings, Git) is `test ! -f package.json` (D-024). It skips any commit without a `package.json`, such as the orphan branches that hold PR recordings (`docs/pr-media`), so they don't show as failed deployments. Every app branch has a `package.json` and builds as usual. A `vercel.json` can't do this, because Vercel reads it from the commit it deploys, and media branches don't have the app's files.
 - Keep the deployment private (Vercel Deployment Protection, or app-level auth) until access control is decided. The repo is public, so the deployed app must not be.
 
 ## Health check
