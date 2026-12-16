@@ -71,6 +71,13 @@ test('deletes a meal', async ({page}) => {
   await addMeal(page, sundayBreakfast, 'Fruit salad')
 
   await page.getByRole('link', {name: 'Edit Pancakes'}).click()
+  // Delete asks first (D-022), and backing out keeps the meal.
+  await page.getByRole('link', {name: 'Delete meal'}).click()
+  await expect(page.getByText('Delete “Pancakes”? This can’t be undone.')).toBeVisible()
+  await page.getByRole('link', {name: 'Keep meal'}).click()
+  await expect(page.getByText('This can’t be undone.')).toHaveCount(0)
+
+  await page.getByRole('link', {name: 'Delete meal'}).click()
   await page.getByRole('button', {name: 'Delete Pancakes'}).click()
 
   const breakfast = slot(page, sundayBreakfast)
@@ -113,4 +120,157 @@ test('keeps saved meals when navigating between weeks', async ({page}) => {
   await expect(page).toHaveURL(`/meals?week=${WEEK}`)
   await expect(slot(page, 'Dinner on Thursday, Jan 10').getByText('Curry')).toBeVisible()
   await expect(page.getByText('Stir fry')).toHaveCount(0)
+})
+
+// D-022: the week in one row, and the day being edited widens.
+const dayCard = (page: Page, heading: RegExp) =>
+  page
+    .getByRole('list', {name: 'Days of the week'})
+    .locator(':scope > li')
+    .filter({has: page.getByRole('heading', {level: 3, name: heading})})
+
+const box = async (page: Page, name: string) => {
+  const found = await page.getByRole('heading', {name}).boundingBox()
+  if (!found) throw new Error(`${name} is not on screen`)
+  return found
+}
+
+test('shows the seven days in one row with the meal slots lined up', async ({page}) => {
+  await page.goto(`/meals?week=${WEEK}`)
+  await addMeal(
+    page,
+    'Breakfast on Monday, Jan 7',
+    'A breakfast with a long name that wraps onto several lines',
+  )
+
+  const tops = await page
+    .getByRole('list', {name: 'Days of the week'})
+    .locator(':scope > li')
+    .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top))
+  expect(tops).toHaveLength(7)
+  expect(new Set(tops).size).toBe(1)
+
+  // Lunch starts at the same height every day, even below Monday's long breakfast.
+  const monday = await box(page, 'Lunch on Monday, Jan 7')
+  const sunday = await box(page, 'Lunch on Sunday, Jan 13')
+  expect(sunday.y).toBe(monday.y)
+})
+
+test('scrolls the week sideways instead of wrapping on a narrow window', async ({page}) => {
+  await page.setViewportSize({width: 600, height: 800})
+  await page.goto(`/meals?week=${WEEK}`)
+  const scroller = page.getByRole('list', {name: 'Days of the week'}).locator('..')
+  const {scrollWidth, clientWidth} = await scroller.evaluate((element) => ({
+    scrollWidth: element.scrollWidth,
+    clientWidth: element.clientWidth,
+  }))
+  expect(scrollWidth).toBeGreaterThan(clientWidth)
+  // The page itself doesn't scroll sideways: only the week row does.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(600)
+})
+
+test('marks today on the current week only', async ({page}) => {
+  await page.goto('/meals')
+  const list = page.getByRole('list', {name: 'Days of the week'})
+  await expect(list.getByText('Today', {exact: true})).toHaveCount(1)
+
+  await page.goto(`/meals?week=${WEEK}`)
+  await expect(list.getByText('Today', {exact: true})).toHaveCount(0)
+})
+
+test('widens the day being edited and opens the form filled in', async ({page}) => {
+  await page.goto(`/meals?week=${WEEK}`)
+  await addMeal(
+    page,
+    'Lunch on Tuesday, Jan 8',
+    'Cucumber sous vide chicken salad',
+    'greek yogurt + capers',
+  )
+  const before = await dayCard(page, /^Tue/).boundingBox()
+
+  await page.getByRole('link', {name: 'Edit Cucumber sous vide chicken salad'}).click()
+  const tuesday = dayCard(page, /^Tue/)
+  await expect(tuesday.getByText('Editing lunch')).toBeVisible()
+  const form = tuesday.getByRole('form', {name: 'Edit meal'})
+  await expect(form.getByLabel('Meal name')).toHaveValue('Cucumber sous vide chicken salad')
+  await expect(form.getByLabel('Notes')).toHaveValue('greek yogurt + capers')
+  await expect(form.getByLabel('Date')).toHaveValue('2030-01-08')
+  await expect(form.getByLabel('Meal', {exact: true})).toHaveValue('lunch')
+  // The form sits in the lunch slot, between breakfast and dinner.
+  await expect(slot(page, 'Lunch on Tuesday, Jan 8').getByRole('form')).toBeVisible()
+
+  // Wait for the columns to finish animating, then compare widths.
+  await expect
+    .poll(async () => {
+      const open = await tuesday.boundingBox()
+      const other = await dayCard(page, /^Wed/).boundingBox()
+      return open && other ? open.width / other.width : 0
+    })
+    .toBeGreaterThan(2)
+  expect((await tuesday.boundingBox())!.width).toBeGreaterThan(before!.width)
+  await expect(form.getByLabel('Meal name')).toBeFocused()
+})
+
+test('Cancel and Escape close the form without saving', async ({page}) => {
+  await page.goto(`/meals?week=${WEEK}`)
+  await addMeal(page, 'Dinner on Friday, Jan 11', 'Ramen')
+
+  await page.getByRole('link', {name: 'Edit Ramen'}).click()
+  await page.getByLabel('Meal name').fill('Udon')
+  await page.getByRole('link', {name: 'Cancel'}).click()
+  await expect(page).toHaveURL(`/meals?week=${WEEK}`)
+  await expect(page.getByText('Editing dinner')).toHaveCount(0)
+  await expect(slot(page, 'Dinner on Friday, Jan 11').getByText('Ramen')).toBeVisible()
+
+  await page.getByRole('link', {name: 'Edit Ramen'}).click()
+  await expect(page.getByLabel('Meal name')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(`/meals?week=${WEEK}`)
+  await expect(page.getByRole('form')).toHaveCount(0)
+})
+
+test('Enter saves from the meal name and the day collapses', async ({page}) => {
+  await page.goto(`/meals?week=${WEEK}`)
+  await addMeal(page, 'Breakfast on Saturday, Jan 12', 'Waffles')
+
+  await page.getByRole('link', {name: 'Edit Waffles'}).click()
+  await page.getByLabel('Meal name').fill('Blueberry waffles')
+  await page.getByLabel('Meal name').press('Enter')
+  await expect(page).toHaveURL(`/meals?week=${WEEK}`)
+  await expect(page.getByText('Editing breakfast')).toHaveCount(0)
+  await expect(
+    slot(page, 'Breakfast on Saturday, Jan 12').getByText('Blueberry waffles'),
+  ).toBeVisible()
+})
+
+test('warns before unsaved changes are lost', async ({page}) => {
+  await page.goto(`/meals?week=${WEEK}`)
+  await addMeal(page, 'Dinner on Monday, Jan 7', 'Chili')
+  await addMeal(page, 'Dinner on Tuesday, Jan 8', 'Burgers')
+
+  await page.getByRole('link', {name: 'Edit Chili'}).click()
+  await page.getByLabel('Meal name').fill('White chili')
+
+  // Saying no keeps the form and what was typed.
+  const dialogs: string[] = []
+  page.once('dialog', (dialog) => {
+    dialogs.push(dialog.message())
+    void dialog.dismiss()
+  })
+  await page.getByRole('link', {name: 'Next →'}).click()
+  await expect.poll(() => dialogs).toEqual(['You have unsaved changes. Leave without saving?'])
+  await expect(page).toHaveURL(new RegExp(`edit=`))
+  await expect(page.getByLabel('Meal name')).toHaveValue('White chili')
+
+  // Switching to another meal asks too; yes discards the change.
+  page.once('dialog', (dialog) => void dialog.accept())
+  await page.getByRole('link', {name: 'Edit Burgers'}).click()
+  await expect(page.getByLabel('Meal name')).toHaveValue('Burgers')
+  await expect(
+    slot(page, 'Dinner on Monday, Jan 7').getByText('Chili', {exact: true}),
+  ).toBeVisible()
+
+  // Nothing typed yet, so leaving doesn't ask (Playwright would dismiss a prompt and stay).
+  await page.getByRole('link', {name: 'Next →'}).click()
+  await expect(page).toHaveURL(`/meals?week=${NEXT_WEEK}`)
 })

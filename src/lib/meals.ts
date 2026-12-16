@@ -23,7 +23,9 @@ export const mealInputSchema = z.object({
     .string({error: 'Enter a meal name'})
     .trim()
     .min(1, 'Enter a meal name')
-    .max(MEAL_NAME_MAX_LENGTH, `Use at most ${MEAL_NAME_MAX_LENGTH} characters`),
+    .max(MEAL_NAME_MAX_LENGTH, `Use at most ${MEAL_NAME_MAX_LENGTH} characters`)
+    // The name field wraps like a text box, so a pasted line break becomes a space.
+    .transform((value) => value.replace(/\s*[\r\n]+\s*/g, ' ')),
   notes: z
     .string()
     .trim()
@@ -38,6 +40,27 @@ export type MealField = keyof MealInput
 export const mealIdSchema = z.uuid()
 
 export const slotKey = (date: IsoDate, mealType: MealType): string => `${date}:${mealType}`
+
+/**
+ * Column widths for the week row (D-022). With nothing open, the seven days share the width
+ * equally. The day holding the open form gets 2.6 shares and the rest narrow, and below each
+ * minimum the row scrolls sideways instead of wrapping.
+ */
+export const WEEK_COLUMN_MIN = '8.5rem'
+export const NARROW_COLUMN_MIN = '7rem'
+// On a phone the open day fills the visible row, so the form is never cut off.
+export const EXPANDED_COLUMN_MIN = 'min(24rem, calc(100vw - 3rem))'
+export const EXPANDED_COLUMN_SHARE = 2.6
+
+export const weekColumns = (days: readonly IsoDate[], expandedDay: IsoDate | null): string => {
+  return days
+    .map((day) => {
+      if (expandedDay === null) return `minmax(${WEEK_COLUMN_MIN}, 1fr)`
+      if (day === expandedDay) return `minmax(${EXPANDED_COLUMN_MIN}, ${EXPANDED_COLUMN_SHARE}fr)`
+      return `minmax(${NARROW_COLUMN_MIN}, 1fr)`
+    })
+    .join(' ')
+}
 
 /**
  * Group meals by slot (date + meal type), keeping the input order within a slot. The service
