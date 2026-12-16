@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react'
 
 export const INPUT_CLASS =
-  'w-full rounded-md border border-border bg-background px-3 py-2 text-foreground aria-[invalid=true]:border-red-600'
+  'w-full rounded-md border border-border bg-background px-3 py-2 text-foreground aria-[invalid=true]:border-danger'
 
 export const PRIMARY_BUTTON_CLASS =
   'rounded-md bg-accent px-4 py-2 font-semibold text-surface disabled:opacity-60'
@@ -26,7 +26,7 @@ export const Field: React.FC<FieldProps> = ({id, label, errors, className, child
       </label>
       {children}
       {errors?.length ? (
-        <p id={errorId(id)} className="mt-1 text-sm text-red-700 dark:text-red-400">
+        <p id={errorId(id)} className="mt-1 text-sm text-danger">
           {errors.join('. ')}
         </p>
       ) : null}
@@ -48,7 +48,7 @@ type FormErrorProps = {
 export const FormError: React.FC<FormErrorProps> = ({errors}) => {
   if (!errors?.length) return null
   return (
-    <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+    <p role="alert" className="text-sm text-danger">
       {errors.join('. ')}
     </p>
   )

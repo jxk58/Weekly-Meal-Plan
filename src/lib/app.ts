@@ -7,12 +7,13 @@ export const APP_SHORT_NAME = 'Meals'
 export const APP_DESCRIPTION = 'Weekly meal planning, food inventory and grocery lists.'
 
 /**
- * Colors for the installed app's title bar and splash screen. They match the header's
- * `--surface` and the page's `--background` in `src/app/globals.css`.
+ * Colors for the installed app's title bar and splash screen, which can't read CSS variables.
+ * They copy the header's `--surface` and the page's `--background` from `src/app/globals.css`
+ * (D-023); `src/app/theme.test.ts` fails if they drift.
  */
 export const APP_COLORS = {
-  light: {surface: '#ffffff', background: '#f7f7f5'},
-  dark: {surface: '#1f2428', background: '#161a1d'},
+  light: {surface: '#fffcf7', background: '#f8f2e8'},
+  dark: {surface: '#262019', background: '#1a1612'},
 } as const
 
 /** The service worker's URL. It lives in `public/` so it can control the whole origin. */

@@ -40,7 +40,7 @@ const initialState: MealFormState = {}
 
 // D-022: 48px fields that show their whole value.
 const inputClass =
-  'block min-h-12 w-full rounded-md border border-border bg-background px-3 py-2.5 text-base text-foreground aria-invalid:border-red-600 dark:aria-invalid:border-red-400'
+  'block min-h-12 w-full rounded-md border border-border bg-background px-3 py-2.5 text-base text-foreground aria-invalid:border-danger'
 
 /** Grow a text box to fit its text, so a long meal name wraps instead of scrolling out of view. */
 const fitHeight = (element: HTMLTextAreaElement | null) => {
@@ -126,7 +126,7 @@ export const MealForm: React.FC<MealFormProps> = ({
 
   const fieldError = (field: MealField) =>
     errors[field] ? (
-      <p id={`${fieldId}-${field}-error`} className="mt-1 text-sm text-red-700 dark:text-red-400">
+      <p id={`${fieldId}-${field}-error`} className="mt-1 text-sm text-danger">
         {errors[field][0]}
       </p>
     ) : null
@@ -141,7 +141,7 @@ export const MealForm: React.FC<MealFormProps> = ({
       className="mt-2 space-y-4 rounded-lg border border-border bg-background/40 p-4"
     >
       {errors.form ? (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {errors.form[0]}
         </p>
       ) : null}
@@ -249,7 +249,7 @@ export const MealForm: React.FC<MealFormProps> = ({
         {editing && deleteHref && !confirmingDelete ? (
           <Link
             href={deleteHref}
-            className="ml-auto text-sm text-red-700 underline dark:text-red-400"
+            className="ml-auto text-sm text-danger underline"
             {...{[DISCARD_LINK_ATTRIBUTE]: ''}}
           >
             Delete meal
@@ -261,7 +261,7 @@ export const MealForm: React.FC<MealFormProps> = ({
         <div
           role="group"
           aria-labelledby={`${fieldId}-delete-question`}
-          className="space-y-3 rounded-md border border-red-600/50 p-3 dark:border-red-400/50"
+          className="space-y-3 rounded-md border border-danger/50 p-3"
         >
           <p id={`${fieldId}-delete-question`} className="font-medium break-words">
             Delete “{mealName}”? This can’t be undone.
@@ -271,7 +271,7 @@ export const MealForm: React.FC<MealFormProps> = ({
               type="submit"
               formAction={deleteMealAction}
               formNoValidate
-              className="min-h-12 rounded-md bg-red-700 px-4 font-semibold text-white dark:bg-red-400 dark:text-background"
+              className="min-h-12 rounded-md bg-danger px-4 font-semibold text-background"
               aria-label={`Delete ${mealName}`}
             >
               Delete meal
