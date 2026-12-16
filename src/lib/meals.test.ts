@@ -7,6 +7,7 @@ import {
   mealListQuerySchema,
   mealSlotEndsAt,
   slotKey,
+  weekColumns,
   withSlotEnds,
 } from './meals'
 
@@ -32,6 +33,12 @@ describe('mealInputSchema', () => {
     expect(mealInputSchema.parse({...valid, notes: '  double batch \n'}).notes).toBe('double batch')
   })
 
+  it('turns line breaks in a meal name into single spaces', () => {
+    expect(
+      mealInputSchema.parse({...valid, mealName: 'Chicken\r\n  tacos\nwith salsa'}).mealName,
+    ).toBe('Chicken tacos with salsa')
+  })
+
   it.each([
     ['a blank meal name', {mealName: '   '}, 'mealName'],
     ['a missing meal name', {mealName: undefined}, 'mealName'],
@@ -44,6 +51,22 @@ describe('mealInputSchema', () => {
     const result = mealInputSchema.safeParse({...valid, ...change})
     expect(result.success).toBe(false)
     expect(result.error?.issues.map((issue) => issue.path[0])).toEqual([field])
+  })
+})
+
+describe('weekColumns', () => {
+  const days = ['2030-01-07', '2030-01-08', '2030-01-09']
+
+  it('shares the width equally when no day is open', () => {
+    expect(weekColumns(days, null)).toBe(
+      'minmax(8.5rem, 1fr) minmax(8.5rem, 1fr) minmax(8.5rem, 1fr)',
+    )
+  })
+
+  it('widens the open day to 2.6 shares and narrows the others', () => {
+    expect(weekColumns(days, '2030-01-08')).toBe(
+      'minmax(7rem, 1fr) minmax(min(24rem, calc(100vw - 3rem)), 2.6fr) minmax(7rem, 1fr)',
+    )
   })
 })
 
