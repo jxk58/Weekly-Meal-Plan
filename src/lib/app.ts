@@ -12,8 +12,8 @@ export const APP_DESCRIPTION = 'Weekly meal planning, food inventory and grocery
  * (D-023); `src/app/theme.test.ts` fails if they drift.
  */
 export const APP_COLORS = {
-  light: {surface: '#fffcf7', background: '#f8f2e8'},
-  dark: {surface: '#262019', background: '#1a1612'},
+  light: {surface: '#ffffff', background: '#f7f7f5'},
+  dark: {surface: '#1f2428', background: '#161a1d'},
 } as const
 
 /** The service worker's URL. It lives in `public/` so it can control the whole origin. */

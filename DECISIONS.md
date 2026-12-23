@@ -296,7 +296,7 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 ### D-023: A warm color theme, set by color ramps and semantic tokens in one file
 
 - **Date:** 2026-12-16
-- **Status:** Accepted
+- **Status:** Accepted; its warm palette and terracotta icons are superseded by D-026 (the ramps and semantic tokens stay)
 - **PRD reference:** New; amends the icon color in D-019
 
 **Context:** The household wants a cozier look that suits a meal planner, and wants to be able to retune the colors in one place. The app had eight semantic color variables in `globals.css` (green accent, cool grays), but no ramps, and some colors lived outside them: error and delete styling used Tailwind's built-in reds and white, and the installed app's colors (`src/lib/app.ts`), the offline page and the icons repeated hex values by hand.
@@ -328,3 +328,15 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 **Decision:** The Settings page has an Appearance card with three choices: Match device (the default), Light and Dark. The choice is saved in the browser's `localStorage` (`theme`), so each device or browser keeps its own and nothing is sent to the server; it isn't household data, and keeping it out of cookies keeps the root layout free of per-request reads under Cache Components. Choosing applies at once without a reload. An inline script in the root layout's `<head>` (`THEME_SCRIPT` in `src/lib/theme.ts`) applies a saved choice before the first paint, so pages never flash the other theme. A choice sets `data-theme="light"` or `"dark"` on `<html>`, which sets `color-scheme`; each semantic token in `globals.css` is now `light-dark(light step, dark step)`, so one line per token covers both modes and the device setting and the manual choice use the same values. Tailwind's build (Lightning CSS) turns `light-dark()` into variables that work in every browser the app supports. The `theme-color` tags follow the choice too, so the browser and installed app bars match. Components don't use Tailwind's `dark:` variant, which would follow only the device; `theme.test.ts` rejects it.
 
 **Consequences:** The choice doesn't follow the household from one device to another, and clearing site data resets it to Match device. Without JavaScript the page follows the device. The offline page (`public/offline.html`) still follows the device, since it is static and rarely seen. The layout's `<html>` has `suppressHydrationWarning`, because the script sets `data-theme` before React hydrates.
+
+### D-026: Back to the green palette, on the same color ramps
+
+- **Date:** 2026-12-23
+- **Status:** Accepted
+- **PRD reference:** New; supersedes D-023's palette, keeps its token structure and D-025
+
+**Context:** After living with the warm cream and terracotta theme (D-023), the household prefers the green look the app had before it.
+
+**Decision:** Restore the earlier colors exactly, but keep D-023's structure: four ramps from 50 to 950 in `globals.css` and the semantic tokens pointing at their steps with `light-dark()` (D-025). The warm ramps are replaced by `ink` (cool neutrals: `ink-50` white cards, `ink-100` page, `ink-900` text and dark cards, `ink-950` dark page), `pine` (green accent: `pine-600` #2f6f4f in light mode, `pine-300` #6fbf8f in dark mode), `poppy` (red danger: `poppy-700` and `poppy-400`) and `mustard` (warnings: `mustard-600` and `mustard-400`). Each step the app used before holds its old hex value, and the other steps fill the ramp around them, so every page looks as it did before D-023 apart from light-mode text, which moves from #1f2328 to `ink-900` (#1f2428), a difference too small to see. The ramp names avoid Tailwind's default color names, which `theme.test.ts` rejects in components. The icons go back to the white plate, fork and knife on #2f6f4f (the files from D-019), the installed app colors and offline page use the restored tokens, and the offline cache is `offline-v3`.
+
+**Consequences:** The light, dark and match-device setting (D-025), the drift and contrast tests and the ban on raw colors all stay. Installed apps keep the terracotta home screen icon until the OS refreshes it (on iPhone, remove and re-add the app).
