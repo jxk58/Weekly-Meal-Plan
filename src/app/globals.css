@@ -1,20 +1,21 @@
 @import 'tailwindcss';
 
 /*
- * Color design tokens (D-023). Colors are set in two layers, and only in this file:
+ * Color design tokens (D-023, green palette per D-026). Colors are set in two layers, and only
+ * in this file:
  *
- * 1. Ramps: four warm color families, each from 50 (lightest) to 950 (darkest). Change a hex
+ * 1. Ramps: four color families, each from 50 (lightest) to 950 (darkest). Change a hex
  *    value here to retune a shade everywhere it's used. `@theme static` always emits them as
- *    CSS variables and also makes utilities like `bg-clay-600`, though components should prefer
+ *    CSS variables and also makes utilities like `bg-pine-600`, though components should prefer
  *    the semantic tokens below.
- *      oat    warm neutrals: page, cards, text and borders
- *      clay   terracotta: the accent (links, buttons, today)
- *      berry  danger: errors and deleting
- *      honey  warning: items expiring soon
+ *      ink      cool neutrals: page, cards, text and borders
+ *      pine     green: the accent (links, buttons, today)
+ *      poppy    red: danger, errors and deleting
+ *      mustard  warning: items expiring soon
  * 2. Semantic tokens: what each color is for (`--background`, `--accent`, ...), pointing at a
  *    ramp step for light mode and one for dark mode, through `light-dark()`. `color-scheme`
- *    picks the mode: the device's setting, or the Settings page's choice (D-025). Components use only these, through
- *    utilities such as `bg-surface`, `text-muted` and `border-danger`.
+ *    picks the mode: the device's setting, or the Settings page's choice (D-025). Components
+ *    use only these, through utilities such as `bg-surface`, `text-muted` and `border-danger`.
  *
  * `--color-*: initial` drops Tailwind's default palette, so `text-red-700` or `bg-white` make
  * no CSS and a hard-coded color can't slip past the tokens. `src/app/theme.test.ts` fails if a
@@ -24,65 +25,65 @@
 @theme static {
   --color-*: initial;
 
-  --color-oat-50: #fffcf7;
-  --color-oat-100: #f8f2e8;
-  --color-oat-200: #eee4d4;
-  --color-oat-300: #ddd0bb;
-  --color-oat-400: #b5a287;
-  --color-oat-500: #93806a;
-  --color-oat-600: #75634d;
-  --color-oat-700: #5b4c3b;
-  --color-oat-800: #43382c;
-  --color-oat-900: #262019;
-  --color-oat-950: #1a1612;
+  --color-ink-50: #ffffff;
+  --color-ink-100: #f7f7f5;
+  --color-ink-200: #e6edf3;
+  --color-ink-300: #d8dee4;
+  --color-ink-400: #9198a1;
+  --color-ink-500: #818b98;
+  --color-ink-600: #656d76;
+  --color-ink-700: #424a53;
+  --color-ink-800: #30363d;
+  --color-ink-900: #1f2428;
+  --color-ink-950: #161a1d;
 
-  --color-clay-50: #fdf4ef;
-  --color-clay-100: #fae5d9;
-  --color-clay-200: #f4c8b1;
-  --color-clay-300: #eba383;
-  --color-clay-400: #e07c57;
-  --color-clay-500: #cc5f3a;
-  --color-clay-600: #a8452a;
-  --color-clay-700: #8a3822;
-  --color-clay-800: #6f2f1f;
-  --color-clay-900: #5a281c;
-  --color-clay-950: #32130c;
+  --color-pine-50: #eef7f1;
+  --color-pine-100: #d5ecdd;
+  --color-pine-200: #aedcbf;
+  --color-pine-300: #6fbf8f;
+  --color-pine-400: #4ea673;
+  --color-pine-500: #3a8a5e;
+  --color-pine-600: #2f6f4f;
+  --color-pine-700: #285b42;
+  --color-pine-800: #234a37;
+  --color-pine-900: #1d3d2e;
+  --color-pine-950: #0f2219;
 
-  --color-berry-50: #fdf2f4;
-  --color-berry-100: #fbe5ea;
-  --color-berry-200: #f6ccd6;
-  --color-berry-300: #f2b0bf;
-  --color-berry-400: #ee8da2;
-  --color-berry-500: #d9506f;
-  --color-berry-600: #bd2f52;
-  --color-berry-700: #a3203f;
-  --color-berry-800: #861d3a;
-  --color-berry-900: #701b35;
-  --color-berry-950: #3f0a1b;
+  --color-poppy-50: #fef3f2;
+  --color-poppy-100: #fee4e2;
+  --color-poppy-200: #ffcdc9;
+  --color-poppy-300: #ffa39c;
+  --color-poppy-400: #ff7b72;
+  --color-poppy-500: #f04438;
+  --color-poppy-600: #d92d20;
+  --color-poppy-700: #b42318;
+  --color-poppy-800: #912018;
+  --color-poppy-900: #7a271a;
+  --color-poppy-950: #55160c;
 
-  --color-honey-50: #fdf9ec;
-  --color-honey-100: #faefcb;
-  --color-honey-200: #f4dc94;
-  --color-honey-300: #ecc35a;
-  --color-honey-400: #e3b04a;
-  --color-honey-500: #c98f1f;
-  --color-honey-600: #a87316;
-  --color-honey-700: #83570f;
-  --color-honey-800: #6b4614;
-  --color-honey-900: #583a14;
-  --color-honey-950: #321f07;
+  --color-mustard-50: #fff8e5;
+  --color-mustard-100: #ffefc2;
+  --color-mustard-200: #ffdf8a;
+  --color-mustard-300: #f2c94c;
+  --color-mustard-400: #d29922;
+  --color-mustard-500: #bf8700;
+  --color-mustard-600: #9a6700;
+  --color-mustard-700: #7d4e00;
+  --color-mustard-800: #633c01;
+  --color-mustard-900: #4d2d00;
+  --color-mustard-950: #2e1a00;
 }
 
 :root {
   /* Each token is light-dark(light mode, dark mode). */
-  --background: light-dark(var(--color-oat-100), var(--color-oat-950));
-  --surface: light-dark(var(--color-oat-50), var(--color-oat-900));
-  --foreground: light-dark(var(--color-oat-900), var(--color-oat-100));
-  --muted: light-dark(var(--color-oat-600), var(--color-oat-400));
-  --border: light-dark(var(--color-oat-300), var(--color-oat-800));
-  --accent: light-dark(var(--color-clay-600), var(--color-clay-300));
-  --danger: light-dark(var(--color-berry-700), var(--color-berry-400));
-  --warning: light-dark(var(--color-honey-700), var(--color-honey-400));
+  --background: light-dark(var(--color-ink-100), var(--color-ink-950));
+  --surface: light-dark(var(--color-ink-50), var(--color-ink-900));
+  --foreground: light-dark(var(--color-ink-900), var(--color-ink-200));
+  --muted: light-dark(var(--color-ink-600), var(--color-ink-400));
+  --border: light-dark(var(--color-ink-300), var(--color-ink-800));
+  --accent: light-dark(var(--color-pine-600), var(--color-pine-300));
+  --danger: light-dark(var(--color-poppy-700), var(--color-poppy-400));
+  --warning: light-dark(var(--color-mustard-600), var(--color-mustard-400));
   color-scheme: light dark;
 }
 

@@ -138,7 +138,7 @@ Before you call a change done, `npm run check` and `npm run build` must both pas
   - Next.js files that need a default export (pages, layouts) declare the component as a `const` and end with `export default Name`. Route handlers use `export const GET = async () => {...}`.
 - Use the `@/` import alias inside `src/`, except in `src/server/db/schema.ts`.
 - Prefer small, explicit functions over clever abstractions. This is a small personal app, so don't build for scale it doesn't need, but keep the layering clean so P1/P2 features (recipes, suggestions) slot in.
-- Colors come only from the semantic tokens (`bg-surface`, `text-muted`, `border-danger`, ...), which point at the ramps in `src/app/globals.css` with `light-dark()` (D-023, D-025). Don't use Tailwind's `dark:` variant, which ignores the Settings choice. Tailwind's default palette is turned off, and `src/app/theme.test.ts` rejects raw colors and checks the hex copies in `src/lib/app.ts`, `public/offline.html` and `src/app/icon.svg`.
+- Colors come only from the semantic tokens (`bg-surface`, `text-muted`, `border-danger`, ...), which point at the ramps in `src/app/globals.css` with `light-dark()` (D-023, D-025; green palette per D-026). Don't use Tailwind's `dark:` variant, which ignores the Settings choice. Tailwind's default palette is turned off, and `src/app/theme.test.ts` rejects raw colors and checks the hex copies in `src/lib/app.ts`, `public/offline.html` and `src/app/icon.svg`.
 - Name things after the PRD's entities: `mealPlanEntries`, `inventoryItems`, `groceryItems`, `stores` (tables), and singular names for types.
 - UI must work at phone width. Use semantic HTML and give forms real `<label>`s.
 

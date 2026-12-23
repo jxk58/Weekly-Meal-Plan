@@ -14,7 +14,7 @@ const read = (path: string): string => readFileSync(join(root, path), 'utf8')
 
 const css = read('src/app/globals.css')
 
-/** `--color-clay-600: #a8452a` and friends: the ramps. */
+/** `--color-pine-600: #2f6f4f` and friends: the ramps. */
 const ramps = new Map(
   [...css.matchAll(/--color-([a-z]+-\d+):\s*(#[0-9a-f]{6});/g)].map(([, name, hex]) => [name, hex]),
 )
@@ -27,7 +27,7 @@ const step = (name: string): string => {
   return hex
 }
 
-/** `--accent: light-dark(var(--color-clay-600), var(--color-clay-300))`, resolved to hex. */
+/** `--accent: light-dark(var(--color-pine-600), var(--color-pine-300))`, resolved to hex. */
 const tokens: Record<Mode, Record<string, string>> = {light: {}, dark: {}}
 for (const [, name, light, dark] of css.matchAll(
   /--([a-z]+):\s*light-dark\(var\(--color-([a-z]+-\d+)\),\s*var\(--color-([a-z]+-\d+)\)\);/g,
@@ -68,7 +68,7 @@ const sourceFiles = (dir: string): string[] =>
 describe('color tokens', () => {
   it('has four full ramps from 50 to 950', () => {
     const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950]
-    for (const family of ['oat', 'clay', 'berry', 'honey']) {
+    for (const family of ['ink', 'pine', 'poppy', 'mustard']) {
       for (const step of steps)
         expect(ramps.has(`${family}-${step}`), `${family}-${step}`).toBe(true)
     }
