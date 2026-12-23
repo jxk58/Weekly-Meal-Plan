@@ -295,8 +295,8 @@ This file records decisions that clarify, change or go beyond [meal_planner_prd.
 
 ### D-023: A warm color theme, set by color ramps and semantic tokens in one file
 
+- **Date:** 2026-12-16
 - **Status:** Accepted; its warm palette and terracotta icons are superseded by D-026 (the ramps and semantic tokens stay)
-- **Status:** Accepted
 - **PRD reference:** New; amends the icon color in D-019
 
 **Context:** The household wants a cozier look that suits a meal planner, and wants to be able to retune the colors in one place. The app had eight semantic color variables in `globals.css` (green accent, cool grays), but no ramps, and some colors lived outside them: error and delete styling used Tailwind's built-in reds and white, and the installed app's colors (`src/lib/app.ts`), the offline page and the icons repeated hex values by hand.
